@@ -36,6 +36,8 @@ a{color:var(--primary);text-decoration:none}a:hover{text-decoration:underline}
 .nav[aria-current="page"]{background:var(--surface);box-shadow:0 0 0 1px var(--line);font-weight:510}
 .nav .cnt{margin-left:auto;color:var(--muted);font-size:12px}
 .side .spacer{flex:1}
+.nav-g{font-size:11px;color:var(--muted);padding:12px 10px 4px;letter-spacing:.02em}
+.nav-g:first-of-type{padding-top:0}
 .me{display:flex;align-items:center;gap:8px;padding:10px;border-top:1px solid var(--line);margin-top:8px}
 .avatar{width:26px;height:26px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:590;flex:none}
 .me div{min-width:0;flex:1}.me b{font-weight:510;display:block}.me span{color:var(--muted);font-size:12px}
@@ -128,7 +130,7 @@ td.r,th.r{text-align:right}
 th.sortable{cursor:pointer}th.sortable:hover{color:var(--ink)}
 
 /* perf */
-.perf-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.perf-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
 .perf-grid .wide{grid-column:1/-1}
 .chart{width:100%;height:auto;display:block}
 .stat-row{display:flex;gap:28px;flex-wrap:wrap;margin-bottom:6px}
@@ -220,8 +222,23 @@ th.sortable{cursor:pointer}th.sortable:hover{color:var(--ink)}
 .hb .nm .rk{color:var(--muted);display:inline-block;min-width:22px;font-variant-numeric:tabular-nums}
 .hb .tr{position:relative;height:20px}
 .hb .tr i{position:absolute;left:0;top:3px;height:14px;border-radius:0 4px 4px 0;min-width:2px}
-.hb .tr span{position:absolute;top:1px;font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
-.hb .tr b{position:absolute;top:-3px;bottom:-3px;border-left:1.5px dashed #2a78d6;font-weight:400}
+.hb .tr span{position:absolute;top:1px;font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums;z-index:1;background:var(--surface);padding:0 4px;border-radius:3px;line-height:18px}
+.hb .tr b{position:absolute;top:-3px;bottom:-3px;border-left:1.5px dashed #2a78d6;font-weight:400;z-index:0}
+.sec-div{grid-column:1/-1;display:flex;align-items:baseline;gap:10px;margin:14px 2px 0;padding-top:12px;border-top:1px solid var(--line)}
+.sec-div b{font-size:13px;font-weight:590}.sec-div span{font-size:12px;color:var(--muted)}
+details.fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary .arw{color:var(--muted);font-size:12px;margin-left:auto}
+details.fold[open]>summary{margin-bottom:12px}
+.mini{width:100%;border-collapse:collapse;font-size:13px}
+.mini th{font-weight:510;color:var(--muted);font-size:12px;text-align:left;padding:4px 6px;border-bottom:1px solid var(--line)}
+.mini td{padding:6px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.mini .r{text-align:right}.mini tr.tot td{font-weight:590;border-bottom:0}
+.mini .meter{display:inline-block;width:56px;height:6px;border-radius:3px;background:var(--line);vertical-align:middle;margin-right:6px;overflow:hidden}
+.mini .meter i{display:block;height:100%;background:#2a78d6}.mini .meter.over i{background:var(--red)}
+.rep-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:10px}
+.rep-pair div{background:var(--bg);border-radius:8px;padding:10px 12px}.rep-pair b{display:block;font-size:18px;font-weight:590}.rep-pair span{font-size:12px;color:var(--muted)}
+.kcard .flag.late{background:var(--red-bg);color:var(--red)}
 .hb.gap{grid-template-columns:1fr;text-align:center}
 .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--muted);margin:0 0 8px}
 .legend span{display:inline-flex;align-items:center;gap:5px}.legend i{width:10px;height:10px;border-radius:2px;display:inline-block}
@@ -237,7 +254,7 @@ details.full summary::-webkit-details-marker{display:none}
 @media (max-width:820px){
   .app{grid-template-columns:1fr;grid-template-rows:auto 1fr}
   .side{flex-direction:row;overflow-x:auto;padding:8px;border-right:0;border-bottom:1px solid var(--line);align-items:center}
-  .logo,.side .spacer,.nav .cnt{display:none}.me{border:0;margin:0;padding:0 6px}.me div{display:none}
+  .logo,.side .spacer,.nav .cnt,.nav-g{display:none}.me{border:0;margin:0;padding:0 6px}.me div{display:none}
   .nav{width:auto;white-space:nowrap}
   .top,.content{padding-left:14px;padding-right:14px}
   .search{margin-left:0;width:100%}.search input{width:100%}
@@ -384,11 +401,23 @@ let vaAnalysisDb = new Map();
 const me = { name: ls.get('hub.me'), code: ls.get('hub.code') };
 const live = () => !!CONFIG.API_URL;
 
-function normalize(rec){ for (const k in rec){ if (rec[k] === '') rec[k] = null; } NUMF.forEach(f => { if (f in rec) rec[f] = toNum(rec[f]); }); return rec; }
+function normalize(rec){ for (const k in rec){ if (rec[k] === '') rec[k] = null; } NUMF.forEach(f => { if (f in rec) rec[f] = toNum(rec[f]); }); if ('planMonth' in rec) rec.planMonth = pmVal(rec.planMonth); return rec; }
 function index(){ CH = new Map(DB.channels.map(c => [c.id, c])); }
 const chOf = d => CH.get(d.channelId) || { name: '(채널 없음)' };
-const monthOf = d => (d.contractDate || d.uploadDate || '').slice(0, 7) || null;
 const isSpend = d => d.stage === '계약' || d.stage === '업로드';
+// 집행 월(planMonth): 계약·업로드 건이 속하는 달. 비어 있으면 계약일의 달 → 업로드일의 달로 계산
+const pmVal = v => { const x = String(v ?? '').trim().slice(0, 7); return /^\d{4}-\d{2}$/.test(x) ? x : null; };
+const autoPlan = d => pmVal(d.contractDate) || pmVal(d.uploadDate);
+const planOf = d => pmVal(d.planMonth) || autoPlan(d);
+// 한 건은 한 달에만 속함 — 후보·컨택·협의·보류는 등록 월, 계약·업로드는 집행 월
+const effMonth = d => isSpend(d) ? (planOf(d) || pmVal(d.createdAt)) : (pmVal(d.createdAt) || autoPlan(d));
+const monthOf = effMonth;
+const upMonth = d => pmVal(d.uploadDate);
+const isLate = d => d.stage === '계약' && !d.uploadUrl && !!planOf(d) && planOf(d) < thisMonth();
+const isLateUp = d => d.stage === '업로드' && !!upMonth(d) && !!planOf(d) && upMonth(d) > planOf(d);
+const monthsGap = (a, b) => (+b.slice(0, 4) - +a.slice(0, 4)) * 12 + (+b.slice(5) - +a.slice(5));
+const mLabel = m => Number(String(m).slice(5, 7)) + '월';
+const lateTag = d => isLateUp(d) ? `<span class="badge b-orange">${mLabel(upMonth(d))} 업로드</span>` : isLate(d) ? `<span class="badge b-red">업로드 지연</span>` : '';
 const chAvg = c => { const v = [c.v1, c.v2, c.v3].filter(x => x); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : null; };
 
 async function api(action, payload){
@@ -441,9 +470,9 @@ const inBrand = d => ui.brand === '전체' || d.brand === ui.brand;
 const matchQ = d => { if (!ui.q) return true; const c = chOf(d); const q = normName(ui.q); return normName(c.name).includes(q) || normName(c.handle).includes(q) || normName(d.owner).includes(q); };
 const budgetOf = (brand, m) => DB.budgets[brand + '|' + m] || 0;
 const usedOf = (brand, m) => DB.deals.reduce((s, d) => s + (d.brand === brand && isSpend(d) && monthOf(d) === m ? (totalCost(d) || 0) : 0), 0);
-const homeDate = d => d.contractDate || d.uploadDate || d.createdAt || '';
+const homeDate = d => effMonth(d) || '';
 function taskFrom(){ const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - (CONFIG.TASK_MONTHS - 1)); const r = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); return r > CONFIG.HOME_FROM ? r : CONFIG.HOME_FROM; }
-const isRecent = d => homeDate(d) >= taskFrom() + '-01';
+const isRecent = d => homeDate(d) >= taskFrom();
 function homeMonths(){ const out = []; let [y, m] = CONFIG.HOME_FROM.split('-').map(Number); const end = [thisMonth(), ...Object.keys(DB.budgets).map(k => k.split('|')[1])].sort().pop(); for (let i = 0; i < 36; i++){ const k = y + '-' + String(m).padStart(2, '0'); if (k > end) break; out.push(k); m++; if (m > 12){ m = 1; y++; } } return out; }
 function tasksFor(mine){
   const out = [];
@@ -452,7 +481,8 @@ function tasksFor(mine){
     if (mine && d.owner !== me.name) return;
     if (!isRecent(d)) return;
     if (d.flag) out.push({ d, kind: 'flag', label: '확인 필요', cls: 'b-orange', sub: d.flag });
-    if (d.stage === '계약' && !d.uploadUrl){ const n = daysSince(d.contractDate); out.push({ d, kind: 'upload', label: '업로드 대기', cls: n > 30 ? 'b-red' : 'b-blue', sub: d.contractDate ? (n < 0 ? `계약일 ${d.contractDate}` : `계약 후 ${n}일`) : '계약일 미입력', n: n || 0 }); }
+    if (isLate(d)){ const g = monthsGap(planOf(d), thisMonth()); out.push({ d, kind: 'late', label: '업로드 지연', cls: 'b-red', sub: `집행 ${mLabel(planOf(d))} · ${g}개월 지남`, n: 1000 + g * 31 }); }
+    else if (d.stage === '계약' && !d.uploadUrl){ const n = daysSince(d.contractDate); out.push({ d, kind: 'upload', label: '업로드 대기', cls: n > 30 ? 'b-red' : 'b-blue', sub: d.contractDate ? (n < 0 ? `계약일 ${d.contractDate}` : `계약 후 ${n}일`) : '계약일 미입력', n: n || 0 }); }
     if (d.stage === '업로드' && d.views == null) out.push({ d, kind: 'views', label: '조회수 입력', cls: 'b-grey', sub: d.uploadDate ? `업로드 ${d.uploadDate}` : '업로드일 미입력' });
   });
   return out;
@@ -476,7 +506,7 @@ function prevPeriod(P = ui.period){
 }
 function allMonths(){
   const s = new Set([thisMonth()]);
-  DB.deals.forEach(d => [d.createdAt, d.contractDate, d.uploadDate].forEach(x => { if (x && /^\d{4}-\d{2}/.test(String(x))) s.add(String(x).slice(0, 7)); }));
+  DB.deals.forEach(d => { const m = effMonth(d); if (m) s.add(m); });
   Object.keys(DB.budgets).forEach(k => s.add(k.split('|')[1]));
   return Array.from(s).sort().reverse();
 }
@@ -486,12 +516,11 @@ function periodSelect(){
   return `<select class="sel" id="period" aria-label="기간">${opt('', '전체 기간')}<optgroup label="월">${ms.map(m => opt(m, periodLabel(m) + (m === thisMonth() ? ' (이번 달)' : ''))).join('')}</optgroup><optgroup label="분기">${qs.map(q => opt(q, periodLabel(q))).join('')}</optgroup></select>`;
 }
 const budgetMonths = () => ui.period ? monthsOfPeriod(ui.period) : Array.from(new Set(Object.keys(DB.budgets).map(k => k.split('|')[1])));
-// 기간에 걸친 협찬 건: 그 기간에 등록·계약·업로드됐거나, 계약 후 아직 업로드 안 된 건(계약 달 ~ 이번 달)
+// 기간에 속한 협찬 건: 한 건은 한 달에만 — 후보·컨택·협의·보류는 등록 월, 계약·업로드는 집행 월
 function inPeriodDeal(d, P = ui.period){
   if (!P) return true;
-  if ([d.createdAt, d.contractDate, d.uploadDate].some(x => inPeriod(x, P))) return true;
-  const ms = monthsOfPeriod(P);
-  return d.stage === '계약' && !d.uploadUrl && d.contractDate && d.contractDate.slice(0, 7) <= ms[ms.length - 1] && ms[0] <= thisMonth();
+  const m = effMonth(d);
+  return !!m && monthsOfPeriod(P).includes(m);
 }
 
 /* ---------- 제품명 ---------- */
@@ -528,7 +557,7 @@ function requireAdmin(){
 const staleContacts = () => DB.deals.filter(d => d.stage === '컨택' && !d.contractDate && !d.uploadDate && String(d.createdAt || '') < CONFIG.HOME_FROM + '-01');
 
 /* ---------- ui state ---------- */
-const ui = { view: 'home', brand: '전체', q: '', period: thisMonth(), psort: 'cpv', pLimit: 60, rankAll: false, rankSort: 'cpv', mine: true, taskKind: 'all', pMode: 'board', pOwner: '', colLimit: {}, tblLimit: 150, chLimit: 100, chSort: 'recent', admin: false, adminCode: '', drawer: null };
+const ui = { view: 'home', brand: '전체', q: '', period: thisMonth(), psort: 'cpv', pLimit: 60, rankAll: false, rankSort: 'cpv', mine: true, taskKind: 'all', pMode: 'board', pOwner: '', colLimit: {}, tblLimit: 150, chLimit: 100, chSort: 'recent', admin: false, adminCode: '', drawer: null, folds: {}, trendMetric: 'cpv' };
 
 /* ---------- gate ---------- */
 function renderGate(err){
@@ -559,14 +588,13 @@ function renderGate(err){
 }
 
 /* ---------- shell ---------- */
-const NAV = [['home','홈'],['pipeline','파이프라인'],['channels','채널 DB'],['perf','성과'],['video','영상 분석'],['budget','예산']];
+const NAV = [['업무', [['home','홈'],['pipeline','파이프라인']]], ['분석', [['perf','성과'],['video','영상 분석']]], ['관리', [['channels','채널 DB'],['budget','예산']]]];
 function shell(){
   $('#root').innerHTML = `<div class="app">
     <nav class="side" aria-label="메뉴">
       <div class="logo">협찬 관리<small>피죤 · 인플루언서</small></div>
-      ${NAV.map(([k, l]) => `<button class="nav" data-nav="${k}">${l}<span class="cnt" id="cnt-${k}"></span></button>`).join('')}
+      ${NAV.map(([g, items], gi) => `<div class="nav-g">${g}</div>${items.map(([k, l]) => `<button class="nav" data-nav="${k}">${l}<span class="cnt" id="cnt-${k}"></span></button>`).join('')}${gi === NAV.length - 1 ? '<button class="nav" data-act="export">엑셀 내보내기</button>' : ''}`).join('')}
       <div class="spacer"></div>
-      <button class="nav" data-act="export">엑셀 내보내기</button>
       <div class="me"><span class="avatar">${esc((me.name || '?').slice(0, 1))}</span><div><b>${esc(me.name)}</b><span>${live() ? '팀 공유 모드' : '체험 모드'}</span></div><button class="btn ghost sm" data-act="logout" title="이름 바꾸기">변경</button></div>
     </nav>
     <div class="main">
@@ -591,11 +619,11 @@ function viewHome(){
   const budget = bs.reduce((s, b) => s + ms.reduce((a, m) => a + budgetOf(b, m), 0), 0), used = bs.reduce((s, b) => s + ms.reduce((a, m) => a + usedOf(b, m), 0), 0);
   const pct = budget ? Math.round(used / budget * 100) : null;
   const active = DB.deals.filter(d => inBrand(d) && ['컨택','협의','계약'].includes(d.stage) && inPeriodDeal(d));
-  const ups = DB.deals.filter(d => inBrand(d) && d.uploadDate && inPeriod(d.uploadDate));
+  const ups = DB.deals.filter(d => inBrand(d) && d.stage === '업로드' && d.uploadDate && inPeriodDeal(d));
   const upsV = ups.filter(d => d.views && cpvBase(d));
   const c = cpv(upsV.reduce((s, d) => s + cpvBase(d), 0), upsV.reduce((s, d) => s + d.views, 0));
   const all = tasksFor(ui.mine);
-  const kinds = [['all','전체'],['upload','업로드 대기'],['views','조회수 입력'],['flag','확인 필요']];
+  const kinds = [['all','전체'],['late','업로드 지연'],['upload','업로드 대기'],['views','조회수 입력'],['flag','확인 필요']];
   let list = ui.taskKind === 'all' ? all : all.filter(t => t.kind === ui.taskKind);
   list = list.sort((a, b) => (a.kind === 'flag') - (b.kind === 'flag') || (b.n || 0) - (a.n || 0)).slice(0, 60);
   const demo = !live() ? `<div class="banner">체험 모드입니다. 입력한 내용은 이 브라우저에만 저장돼요.</div>` : '';
@@ -615,7 +643,7 @@ function viewHome(){
     <section class="card"><div class="card-h"><h2>브랜드별 예산</h2><span class="muted">${esc(lab)}</span></div>
       ${CONFIG.BRANDS.map(b => { const bu = ms.reduce((a, m) => a + budgetOf(b.name, m), 0), us = ms.reduce((a, m) => a + usedOf(b.name, m), 0), over = bu > 0 && us > bu, unset = !bu && us > 0; const w = bu ? Math.min(us / bu * 100, 100) : (us ? 100 : 0);
         return `<div class="bb ${over ? 'over' : ''}">${brandTag(b.name)}<div class="track"><i style="width:${w}%;background:${over ? 'var(--red)' : unset ? 'var(--faint)' : b.color}"></i></div><div class="v num">${unset ? '예산 미설정 · 사용 ' + won(us) : won(us) + ' / ' + won(bu) + (over ? ' · ' + won(us - bu) + ' 초과' : '')}</div></div>`; }).join('')}
-      <p class="muted" style="font-size:12px;margin:10px 0 0">계약·업로드 단계의 총 비용을 계약일 기준 월로 합산해요.</p>
+      <p class="muted" style="font-size:12px;margin:10px 0 0">계약·업로드 단계의 총 비용을 집행 월 기준으로 합산해요. 업로드가 늦어져도 집행 월은 그대로예요.</p>
     </section>
   </div>`;
 }
@@ -631,20 +659,22 @@ const brandProd = d => { const p = prodShort(d); return `<span class="brand"><i 
 function dealCard(d){
   const c = chOf(d);
   const right = isSpend(d) ? won(totalCost(d)) : (d.expected || chAvg(c) ? '평균 ' + big(d.expected || chAvg(c)) : '');
-  return `<div class="kcard" role="button" tabindex="0" draggable="true" data-deal="${esc(d.id)}"><div class="n1"><span>${esc(c.name)}</span>${d.flag ? '<i class="flag">확인</i>' : ''}</div>
+  const lt = isLateUp(d) ? `<i class="flag">${mLabel(upMonth(d))} 업로드</i>` : isLate(d) ? '<i class="flag late">지연</i>' : '';
+  return `<div class="kcard" role="button" tabindex="0" draggable="true" data-deal="${esc(d.id)}"><div class="n1"><span>${esc(c.name)}</span>${lt}${d.flag ? '<i class="flag">확인</i>' : ''}</div>
     <div class="meta">${brandProd(d)}<span class="num">${esc(right)}</span></div><div class="meta"><span>${esc(d.owner)}</span><span class="num">${c.followers ? '팔로워 ' + big(c.followers) : ''}</span></div></div>`;
 }
 function pipeDeals(){ return DB.deals.filter(d => inBrand(d) && matchQ(d) && (!ui.pOwner || d.owner === ui.pOwner) && (ui.q || inPeriodDeal(d))).sort((a, b) => String(b.updatedAt || b.createdAt || '').localeCompare(String(a.updatedAt || a.createdAt || '')) || String(b.id).localeCompare(String(a.id))); }
 function viewPipeline(){
   const ds = pipeDeals();
   const sc = staleContacts().filter(inBrand);
-  const head = `${sc.length ? `<div class="banner">기존 시트에서 넘어온 ${Number(CONFIG.HOME_FROM.slice(5))}월 이전 컨택 ${sc.length.toLocaleString()}건이 아직 컨택으로 남아 있어요.<button class="btn sm" data-act="cleanContacts">보류로 일괄 정리 (관리자)</button></div>` : ''}<div class="page-h"><h1>파이프라인</h1><span class="muted num">${esc(ui.q ? '검색 · 전체 기간' : periodLabel())} · ${ds.length.toLocaleString()}건</span><div class="right">
+  const lateN = DB.deals.filter(d => inBrand(d) && isLate(d) && isRecent(d)).length;
+  const head = `${lateN && !ui.q ? `<div class="banner">집행 월이 지났는데 아직 업로드되지 않은 건이 ${lateN}건 있어요. 집행 월 기준이라 이번 달 보드에는 안 보여요.<button class="btn sm" data-act="showLate">할 일에서 보기</button></div>` : ''}${sc.length ? `<div class="banner">기존 시트에서 넘어온 ${Number(CONFIG.HOME_FROM.slice(5))}월 이전 컨택 ${sc.length.toLocaleString()}건이 아직 컨택으로 남아 있어요.<button class="btn sm" data-act="cleanContacts">보류로 일괄 정리 (관리자)</button></div>` : ''}<div class="page-h"><h1>파이프라인</h1><span class="muted num">${esc(ui.q ? '검색 · 전체 기간' : periodLabel())} · ${ds.length.toLocaleString()}건</span><div class="right">
         <select class="sel" id="pOwner" aria-label="담당자"><option value="">담당자 전체</option>${owners().map(o => `<option ${o === ui.pOwner ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>
     <div class="seg" role="group" aria-label="보기"><button data-pm="board" aria-pressed="${ui.pMode === 'board'}">보드</button><button data-pm="table" aria-pressed="${ui.pMode === 'table'}">표</button></div></div></div>`;
   if (ui.pMode === 'table'){
     const rows = ds.slice(0, ui.tblLimit);
     return head + `<div class="tbl-wrap"><table><thead><tr><th>채널</th><th>브랜드</th><th>제품</th><th>단계</th><th>담당</th><th class="r">팔로워</th><th class="r">총 비용</th><th>업로드일</th><th class="r">조회수</th><th class="r">CPV</th><th>상태</th></tr></thead><tbody>
-      ${rows.map(d => { const c = chOf(d); return `<tr class="click" data-deal="${esc(d.id)}"><td><b style="font-weight:510">${esc(c.name)}</b></td><td>${brandTag(d.brand)}</td><td>${esc(prodShort(d))}</td><td>${esc(d.stage)}</td><td>${esc(d.owner)}</td><td class="r num">${big(c.followers)}</td><td class="r num">${won(totalCost(d))}</td><td class="num">${esc(d.uploadDate || '')}</td><td class="r num">${big(d.views)}</td><td class="r num">${cpvTxt(dcpv(d))}</td><td>${d.flag ? '<span class="badge b-orange">확인 필요</span>' : ''}</td></tr>`; }).join('')}
+      ${rows.map(d => { const c = chOf(d); return `<tr class="click" data-deal="${esc(d.id)}"><td><b style="font-weight:510">${esc(c.name)}</b></td><td>${brandTag(d.brand)}</td><td>${esc(prodShort(d))}</td><td>${esc(d.stage)}</td><td>${esc(d.owner)}</td><td class="r num">${big(c.followers)}</td><td class="r num">${won(totalCost(d))}</td><td class="num">${esc(d.uploadDate || '')}</td><td class="r num">${big(d.views)}</td><td class="r num">${cpvTxt(dcpv(d))}</td><td>${lateTag(d)}${d.flag ? '<span class="badge b-orange">확인 필요</span>' : ''}</td></tr>`; }).join('')}
       </tbody></table></div>${ds.length > rows.length ? `<button class="more" data-act="tblmore">${(ds.length - rows.length).toLocaleString()}건 더 보기</button>` : ''}`;
   }
   return head + `<div class="board">${STAGES.map(s => {
@@ -659,7 +689,7 @@ function viewChannels(){
   const byCh = new Map(); DB.deals.forEach(d => { if (!byCh.has(d.channelId)) byCh.set(d.channelId, []); byCh.get(d.channelId).push(d); });
   let cs = DB.channels.filter(c => (!q || normName(c.name).includes(q) || normName(c.handle).includes(q)) && (ui.brand === '전체' || (byCh.get(c.id) || []).some(d => d.brand === ui.brand)) && (q || !ui.period || (byCh.get(c.id) || []).some(d => inBrand(d) && inPeriodDeal(d))));
   const startM = ui.period ? monthsOfPeriod(ui.period)[0] + '-01' : null;
-  const newOrRepeat = c => { if (!startM) return ''; const ds = byCh.get(c.id) || []; const before = ds.some(d => isSpend(d) && !inPeriodDeal(d) && String(d.contractDate || d.uploadDate || '') < startM && (d.contractDate || d.uploadDate)); return before ? '<span class="badge b-blue">재협찬</span>' : '<span class="badge b-green">신규</span>'; };
+  const newOrRepeat = c => { if (!startM) return ''; const ds = byCh.get(c.id) || []; const before = ds.some(d => isSpend(d) && !!effMonth(d) && effMonth(d) + '-01' < startM); return before ? '<span class="badge b-blue">재협찬</span>' : '<span class="badge b-green">신규</span>'; };
   const sorters = { recent: (a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')) || String(b.id).localeCompare(String(a.id), undefined, { numeric: true }), followers: (a, b) => (b.followers || 0) - (a.followers || 0), avg: (a, b) => (chAvg(b) || 0) - (chAvg(a) || 0), cpv: (a, b) => (bestCpv(a) ?? 1e9) - (bestCpv(b) ?? 1e9) };
   function bestCpv(c){ const v = (byCh.get(c.id) || []).map(d => dcpv(d)).filter(x => x != null); return v.length ? Math.min(...v) : null; }
   cs.sort(sorters[ui.chSort]);
@@ -685,12 +715,18 @@ function groupStats(ds, keyFn){
 function median(a){ if (!a.length) return null; const s = [...a].sort((x, y) => x - y), n = s.length; return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2; }
 function quant(a, q){ if (!a.length) return null; const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(q * s.length))]; }
 const isUp = d => d.stage === '업로드' && d.uploadDate;
-const perfSet = P => DB.deals.filter(d => inBrand(d) && isUp(d) && inPeriod(d.uploadDate, P));
+const perfSet = P => DB.deals.filter(d => inBrand(d) && isUp(d) && inPeriodDeal(d, P));
+// 막대 최대값: 튀는 값 하나가 나머지를 눌러 버리지 않게 평소의 3배에서 자름 (숫자는 실제 값)
+const capMax = (vals, base) => { const m = Math.max(1, base || 0, ...vals.filter(v => v != null)) * 1.1; return base ? Math.min(m, base * 3) : m; };
+const avgViews = ds => { const v = ds.filter(d => d.views != null); return v.length ? v.reduce((a, d) => a + d.views, 0) / v.length : null; };
+const cvTxt = (c, v) => `${cpvTxt(c)} · 평균 조회 ${big(v)}`;
+// 평소 대비 색 (CPV는 낮을수록 좋음). 3건 미만은 흐리게
+const vsColor = (v, base, n, lowerBetter = true) => { if (v == null || base == null) return '#c4c4c8'; const good = lowerBetter ? v <= base : v >= base; return n != null && n < 3 ? (good ? '#9ad8bd' : '#f3a6ad') : (good ? '#03b26c' : '#e42939'); };
 function summarize(ds){
   const v = ds.filter(d => d.views && cpvBase(d));
   return { n: ds.length, cost: ds.reduce((s, d) => s + (totalCost(d) || 0), 0), views: ds.reduce((s, d) => s + (d.views || 0), 0),
     cpvAll: cpv(v.reduce((s, d) => s + cpvBase(d), 0), v.reduce((s, d) => s + d.views, 0)), cpvMed: median(v.map(dcpv)),
-    hit: median(ds.filter(d => d.views && d.expected).map(d => d.views / d.expected)) };
+    hit: median(ds.filter(d => d.views && d.expected).map(d => d.views / d.expected)), avgV: avgViews(ds) };
 }
 function brandCuts(){
   const o = {};
@@ -754,8 +790,8 @@ function viewPerf(){
   const kpis = `<div class="kpis4">
     ${tile('업로드', s.n + '건', ps ? delta(s.n, ps.n) : '')}
     ${tile('집행액', won(s.cost), ps ? delta(s.cost, ps.cost) : '')}
-    ${tile('총 조회수', big(s.views), ps ? delta(s.views, ps.views) : '')}
-    ${tile('CPV 한 건 기준', cpvTxt(s.cpvMed), ps ? delta(s.cpvMed, ps.cpvMed, true) : '', `협찬 한 건의 CPV 중간값. 전체 비용 ÷ 전체 조회수로 계산하면 ${cpvTxt(s.cpvAll)}${pp ? ' · 옆 %는 ' + plab + ' 대비' : ''}`)}
+    ${tile('총 조회수', big(s.views), (ps ? delta(s.views, ps.views) + ' ' : '') + `<span class="muted">평균 조회 ${big(s.avgV)}</span>`)}
+    ${tile('CPV 한 건 기준', cpvTxt(s.cpvMed), (ps ? delta(s.cpvMed, ps.cpvMed, true) + ' ' : '') + `<span class="muted">평균 조회 ${big(s.avgV)}</span>`, `협찬 한 건의 CPV 중간값. 전체 비용 ÷ 전체 조회수로 계산하면 ${cpvTxt(s.cpvAll)}${pp ? ' · 옆 %는 ' + plab + ' 대비' : ''}`)}
   </div>`;
   // 영상별 순위
   const rs = ui.rankSort;
@@ -770,53 +806,133 @@ function viewPerf(){
   const rank = `<section class="card wide"><div class="card-h"><h2>영상별 순위</h2><span class="muted" style="font-size:12px">이름 누르면 상세·분석 · ↗ 누르면 원본 영상</span><div class="right"><div class="seg" role="group" aria-label="순위 기준"><button data-act="rankSort" data-rs="cpv" aria-pressed="${rs === 'cpv'}">CPV 낮은 순</button><button data-act="rankSort" data-rs="views" aria-pressed="${rs === 'views'}">조회수 높은 순</button><button data-act="rankSort" data-rs="cost" aria-pressed="${rs === 'cost'}">단가 낮은 순</button></div></div></div>
     <div class="legend"><span><i style="background:#03b26c"></i>우수</span><span><i style="background:#c4c4c8"></i>보통</span><span><i style="background:#e42939"></i>부진</span>${base != null ? `<span><i style="width:14px;height:0;border-top:2px dashed #2a78d6;border-radius:0"></i>${esc(ui.brand)} 평소 ${cpvTxt(base)}</span>` : ''}${info((single ? '우수·부진은 ' + ui.brand + ' 전체 업로드의' : '우수·부진은 모든 브랜드 업로드 전체의') + ' CPV 기준 상위·하위 25%. 색은 어떤 순서로 정렬해도 CPV 기준이에요. CPV 순에서 100원 넘는 막대는 끝에서 잘리고 실제 값은 숫자로 보여요.')}</div>
     ${rankRows}</section>`;
+  // 평소(누적) 기준선 — 브랜드를 고르면 그 브랜드, 전체면 전체 업로드 기준
+  const allV = allUp.filter(d => d.views && cpvBase(d));
+  const usual = median(allV.map(dcpv)), usualV = avgViews(allUp);
+  const baseLeg = (txt) => `<div class="legend"><span><i style="background:#03b26c"></i>평소보다 좋음</span><span><i style="background:#e42939"></i>평소보다 나쁨</span><span><i style="width:14px;height:0;border-top:2px dashed #2a78d6;border-radius:0"></i>${txt}</span><span><i style="background:#f3a6ad"></i>흐린 색은 3건 미만</span></div>`;
+  const foldCard = (key, wide, title, sub, tip, body, extraRight = '') => { const open = !!ui.folds[key];
+    return `<section class="card ${wide ? 'wide' : ''}"><details class="fold" ${open ? 'open' : ''}><summary data-act="fold" data-fk="${key}"><h2>${title}</h2><span class="muted" style="font-size:12px">${sub}</span>${tip ? info(tip) : ''}${extraRight}<span class="arw">${open ? '접기 ▴' : '펼치기 ▾'}</span></summary>${body}</details></section>`; };
+
+  // 브랜드 비교 (전체 보기일 때, 기간)
+  const brandCmp = single ? '' : (() => {
+    const prevAll = pp ? perfSet(pp) : [];
+    const rows = CONFIG.BRANDS.map(b => { const ds = cur.filter(d => d.brand === b.name), pds = prevAll.filter(d => d.brand === b.name), x = summarize(ds), px = pds.length ? summarize(pds) : null; return { b: b.name, x, px }; });
+    const cMax = Math.max(1, ...rows.map(r => r.x.cpvMed || 0)) * 1.1;
+    return `<section class="card wide"><div class="card-h"><h2>브랜드 비교</h2><span class="muted" style="font-size:12px">${esc(lab)} · 업로드 건 · 색은 각 브랜드 평소 대비</span>${pp ? info('옆 %는 ' + plab + ' 대비. CPV는 내려갈수록, 평균 조회는 올라갈수록 좋아요.') : ''}</div>
+      <div style="overflow-x:auto"><table class="mini"><thead><tr><th>브랜드</th><th class="r">업로드</th><th class="r">집행액</th><th style="width:34%">CPV 한 건 기준</th><th class="r">평균 조회</th></tr></thead><tbody>
+      ${rows.map(r => `<tr><td>${brandTag(r.b)}</td><td class="r">${r.x.n}건</td><td class="r">${won(r.x.cost)}</td><td><div class="hb" style="grid-template-columns:1fr;padding:0"><div class="tr"><i style="width:${r.x.cpvMed == null ? 0 : Math.min(r.x.cpvMed, cMax) / cMax * 60}%;background:${vsColor(r.x.cpvMed, meds[r.b], r.x.n)}"></i><span style="left:calc(${r.x.cpvMed == null ? 0 : Math.min(r.x.cpvMed, cMax) / cMax * 60}% + 6px)">${cpvTxt(r.x.cpvMed)}${r.px ? delta(r.x.cpvMed, r.px.cpvMed, true) : ''} <span class="muted">평소 ${cpvTxt(meds[r.b])}</span></span></div></div></td><td class="r">${big(r.x.avgV)}${r.px ? delta(r.x.avgV, r.px.avgV) : ''}</td></tr>`).join('')}
+      </tbody></table></div></section>`;
+  })();
+
+  // 예산 대비 집행 (기간)
+  const bRows = brandsOn().map(b => {
+    const keys = Object.keys(DB.budgets).filter(k => k.startsWith(b + '|') && (!ui.period || monthsOfPeriod(ui.period).includes(k.split('|')[1])));
+    const bu = keys.reduce((a, k) => a + (DB.budgets[k] || 0), 0);
+    const spent = DB.deals.filter(d => d.brand === b && isSpend(d) && inPeriodDeal(d)).reduce((a, d) => a + (totalCost(d) || 0), 0);
+    const x = summarize(cur.filter(d => d.brand === b));
+    return { b, bu, spent, n: x.n, views: x.views, cpv: x.cpvMed, avgV: x.avgV };
+  });
+  const bTot = bRows.reduce((a, r) => ({ bu: a.bu + r.bu, spent: a.spent + r.spent }), { bu: 0, spent: 0 });
+  const meter = (u, b) => { const p = b ? u / b : null; return `<span class="meter ${p > 1 ? 'over' : ''}"><i style="width:${p == null ? 0 : Math.min(p, 1) * 100}%"></i></span>${p == null ? '<span class="muted">예산 없음</span>' : Math.round(p * 100) + '%'}`; };
+  const budgetBox = `<section class="card ${single ? '' : 'wide'}"><div class="card-h"><h2>예산 대비 집행</h2><span class="muted" style="font-size:12px">${esc(lab)} · 집행 월 기준</span>${info('집행액은 계약·업로드 건의 총 비용(계약금+2차 활용+인센티브). 조회수·CPV는 그중 업로드된 건 기준이에요.')}</div>
+    <div style="overflow-x:auto"><table class="mini"><thead><tr><th>브랜드</th><th class="r">예산</th><th class="r">집행액</th><th>소진</th><th class="r">업로드</th><th class="r">조회수</th><th class="r">CPV · 평균 조회</th></tr></thead><tbody>
+    ${bRows.map(r => `<tr><td>${brandTag(r.b)}</td><td class="r">${won(r.bu)}</td><td class="r">${won(r.spent)}</td><td>${meter(r.spent, r.bu)}</td><td class="r">${r.n}건</td><td class="r">${big(r.views)}</td><td class="r">${cpvTxt(r.cpv)} · ${big(r.avgV)}</td></tr>`).join('')}
+    ${bRows.length > 1 ? `<tr class="tot"><td>합계</td><td class="r">${won(bTot.bu)}</td><td class="r">${won(bTot.spent)}</td><td>${meter(bTot.spent, bTot.bu)}</td><td class="r">${s.n}건</td><td class="r">${big(s.views)}</td><td class="r">${cpvTxt(s.cpvMed)} · ${big(s.avgV)}</td></tr>` : ''}
+    </tbody></table></div></section>`;
+
+  // 업로드 지연 (현재 기준) + 이 기간 늦게 올라온 건
+  const lateNow = DB.deals.filter(d => inBrand(d) && isLate(d) && isRecent(d)).sort((a, b) => planOf(a).localeCompare(planOf(b)) || String(a.owner).localeCompare(String(b.owner)));
+  const lateUpCur = cur.filter(isLateUp);
+  const lateBox = `<section class="card ${single ? '' : 'wide'}"><div class="card-h"><h2>업로드 지연</h2><span class="muted" style="font-size:12px">오늘 기준 · 집행 월이 지났는데 미업로드 ${lateNow.length}건</span>${info('집행 월이 이번 달보다 앞서는데 업로드 URL이 없는 계약 건이에요. ' + Number(taskFrom().slice(5)) + '월 이후 집행 건만 보여요.')}</div>
+    ${lateNow.length ? `<div style="overflow-x:auto"><table class="mini"><thead><tr><th>채널</th>${single ? '' : '<th>브랜드</th>'}<th>제품</th><th>집행 월</th><th>지연</th><th>담당</th><th class="r">총 비용</th></tr></thead><tbody>
+      ${lateNow.slice(0, 30).map(d => `<tr class="click" data-deal="${esc(d.id)}"><td><b style="font-weight:510">${esc(chOf(d).name)}</b></td>${single ? '' : `<td>${brandTag(d.brand)}</td>`}<td>${esc(prodShort(d))}</td><td>${mLabel(planOf(d))}</td><td><span class="badge b-red">${monthsGap(planOf(d), thisMonth())}개월</span></td><td>${esc(d.owner)}</td><td class="r">${won(totalCost(d))}</td></tr>`).join('')}
+      </tbody></table></div>${lateNow.length > 30 ? `<p class="muted" style="font-size:12px;margin:6px 0 0">30건만 보여요. 홈 → 할 일 → 업로드 지연에서 전체를 볼 수 있어요.</p>` : ''}` : '<div class="empty">지연된 건이 없어요.</div>'}
+    ${lateUpCur.length ? `<p class="muted" style="font-size:12px;margin:10px 0 0">${esc(lab)} 집행 건 중 늦게 올라온 건 ${lateUpCur.length}건: ${lateUpCur.slice(0, 8).map(d => `${vidLink(d)} <span class="badge b-orange">${mLabel(upMonth(d))} 업로드</span>`).join(' · ')}${lateUpCur.length > 8 ? ' 외' : ''}</p>` : ''}</section>`;
+
+  // 제품별 (기간)
+  const prodBrand = {}; cur.forEach(d => { if (d.product && !prodBrand[d.product]) prodBrand[d.product] = d.brand; });
+  const prodLab = k => k === '미지정' ? k : esc(prodShort({ product: k, brand: prodBrand[k] }));
+  const prodRows = statRows(groupBy(cur.filter(d => d.views && cpvBase(d)), d => d.product || '미지정')).sort((a, b) => (a.cpvMed ?? 1e9) - (b.cpvMed ?? 1e9));
+  const pMax = capMax(prodRows.map(r => r.cpvMed), usual);
+  const prodBox = `<section class="card"><div class="card-h"><h2>제품별</h2><span class="muted" style="font-size:12px">${esc(lab)} · CPV · 평균 조회</span>${info('제품은 11월 말부터 입력돼요. 기존 건은 미지정이에요. 점선은 평소(전체 기간) CPV.')}<div class="right">${ui.admin ? '' : '<button class="btn sm" data-act="unlockMerge">제품명 합치기</button>'}</div></div>
+    ${prodRows.length ? baseLeg('평소 ' + cpvTxt(usual)) : ''}
+    ${prodRows.map(r => hbarRow(`${single ? '' : `<i class="dot" style="background:${brandColor(prodBrand[r.k])};display:inline-block;margin-right:4px"></i>`}${prodLab(r.k)} <span class="muted">${r.n}건</span>${ui.admin && single && r.k !== '미지정' ? ` <button class="btn sm" data-merge="${esc(r.k)}">합치기</button>` : ''}`, r.cpvMed, pMax, r.k === '미지정' ? '#c4c4c8' : vsColor(r.cpvMed, usual, r.n), cvTxt(r.cpvMed, r.avgV), usual)).join('') || '<div class="empty">업로드 건이 없어요</div>'}</section>`;
+
+  // 담당자별 (기간, 접힘)
+  const ownRows = statRows(groupBy(cur.filter(d => d.views && cpvBase(d)), d => d.owner)).sort((a, b) => (a.cpvMed ?? 1e9) - (b.cpvMed ?? 1e9));
+  const oMax = capMax(ownRows.map(r => r.cpvMed), usual);
+  const ownBox = foldCard('owner', false, '담당자별', `${esc(lab)} · ${ownRows.length}명`, '', (ownRows.length ? baseLeg('평소 ' + cpvTxt(usual)) : '') + (ownRows.map(r => hbarRow(`${esc(r.k)} <span class="muted">${r.n}건</span>`, r.cpvMed, oMax, vsColor(r.cpvMed, usual, r.n), cvTxt(r.cpvMed, r.avgV), usual)).join('') || '<div class="empty">업로드 건이 없어요</div>'));
+
+  // ===== 전체 기간 누적 =====
+  // 월별 추이 (CPV / 조회수 전환, 튀는 값은 위쪽을 잘라 ▲ 표시)
+  const tm = ui.trendMetric === 'views' ? 'views' : 'cpv', isC = tm === 'cpv';
+  const months = Array.from(new Set(allUp.map(effMonth).filter(Boolean))).sort();
+  const tv = months.map(m => { const ds = allUp.filter(d => effMonth(d) === m); return isC ? median(ds.filter(d => d.views && cpvBase(d)).map(dcpv)) : avgViews(ds); });
+  const tn = months.map(m => allUp.filter(d => effMonth(d) === m).length);
+  const vals = tv.filter(v => v != null), desc = [...vals].sort((a, b) => b - a);
+  let lim = Infinity;
+  if (vals.length >= 3){ const ref = vals.length >= 4 ? quant(vals, .75) : desc[1]; if (ref > 0 && desc[0] > ref * 2) lim = ref * 2; }
+  const tBase = isC ? usual : usualV;
+  const vmax = Math.max(isC ? 1 : 10, ...vals.filter(v => v <= lim), tBase && tBase <= lim ? tBase : 0) * 1.18;
+  const W = 1100, H = 220, L = 44, Rr = 16, T = 24, B = 26;
+  const PX = 28, X = i => L + PX + (months.length < 2 ? (W - L - Rr - PX * 2) / 2 : i * (W - L - Rr - PX * 2) / (months.length - 1)), Y = v => T + (1 - Math.min(v, vmax) / vmax) * (H - T - B);
+  const pts = tv.map((v, i) => v == null ? null : [X(i), Y(v), v, i, v > lim]).filter(Boolean);
+  const curIdx = ui.period && !/Q/.test(ui.period) ? months.indexOf(ui.period) : -1;
+  const fmtV = v => isC ? v.toFixed(1) : big(v), axV = v => isC ? Math.round(v) : big(v);
+  const clipped = pts.some(p => p[4]);
+  const trend = `<section class="card wide"><div class="card-h"><h2>월별 추이</h2><span class="muted" style="font-size:12px">전체 기간 · ${esc(ui.brand)} · 집행 월 기준 · ${isC ? 'CPV 한 건 기준, 낮을수록 좋음' : '평균 조회, 높을수록 좋음'}</span><div class="right"><div class="seg" role="group" aria-label="추이 기준"><button data-act="trend" data-tm="cpv" aria-pressed="${isC}">CPV</button><button data-act="trend" data-tm="views" aria-pressed="${!isC}">조회수</button></div></div></div>
+    ${pts.length ? `${baseLeg('평소 ' + (isC ? cpvTxt(tBase) : big(tBase)))}<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="월별 ${isC ? 'CPV' : '평균 조회'} 추이">
+      ${[0, .5, 1].map(f => `<line x1="${L}" x2="${W - Rr}" y1="${Y(vmax * f)}" y2="${Y(vmax * f)}" stroke="#e5e8eb"/><text x="${L - 6}" y="${Y(vmax * f) + 4}" text-anchor="end" font-size="10.5" fill="#6e6e73">${axV(vmax * f)}</text>`).join('')}
+      ${tBase != null && tBase <= vmax ? `<line x1="${L}" x2="${W - Rr}" y1="${Y(tBase)}" y2="${Y(tBase)}" stroke="#2a78d6" stroke-width="1.2" stroke-dasharray="4 4"/>` : ''}
+      <polyline fill="none" stroke="#b9c7d8" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="${pts.map(p => p[0] + ',' + p[1]).join(' ')}"/>
+      ${pts.map(p => { const c = vsColor(p[2], tBase, tn[p[3]], isC), big_ = p[3] === curIdx;
+        return p[4] ? `<path d="M${p[0] - 6},${p[1] + 5} L${p[0] + 6},${p[1] + 5} L${p[0]},${p[1] - 5} Z" fill="${c}"/><text x="${p[0]}" y="${p[1] - 9}" text-anchor="middle" font-size="10.5" font-weight="600" fill="#1d1d1f">▲ ${fmtV(p[2])}</text>`
+          : `<circle cx="${p[0]}" cy="${p[1]}" r="${big_ ? 6 : 4}" fill="${c}" stroke="${big_ ? '#1d1d1f' : '#fff'}" stroke-width="1.5"/><text x="${p[0]}" y="${p[1] - 10}" text-anchor="middle" font-size="10.5" fill="#1d1d1f">${fmtV(p[2])}</text>`; }).join('')}
+      ${months.map((m, i) => `<text x="${X(i)}" y="${H - 6}" text-anchor="middle" font-size="10.5" font-weight="${i === curIdx ? 600 : 400}" fill="${i === curIdx ? '#1d1d1f' : '#6e6e73'}">${Number(m.slice(5))}월</text>`).join('')}
+    </svg>${clipped ? '<p class="muted" style="font-size:12px;margin:4px 0 0">▲ 표시는 다른 달보다 크게 튀는 값이라 위쪽을 잘라 그렸어요. 숫자가 실제 값이에요.</p>' : ''}` : '<div class="empty">데이터가 없어요</div>'}</section>`;
+
   // 비용 구간 (누적)
   const tiers = [['10만 원 이하', 0, 100000], ['11~30만 원', 100001, 300000], ['31~50만 원', 300001, 500000], ['50만 원 초과', 500001, 1e12]];
-  const tierStats = tiers.map(([l, a, b]) => { const ds = allUp.filter(d => d.views && cpvBase(d) && (totalCost(d) || 0) >= a && (totalCost(d) || 0) <= b); return { l, n: ds.length, v: median(ds.map(dcpv)) }; });
-  const tMax = Math.max(1, ...tierStats.map(x => x.v || 0)) * 1.1;
-  const tierBox = `<section class="card"><div class="card-h"><h2>비용 구간별 효율</h2><span class="muted" style="font-size:12px">누적 · 짧을수록 좋음</span>${info('총 비용(계약금+2차 활용+인센티브) 구간별 한 건 기준 CPV 중간값. 단가 협상 기준으로 쓰세요.')}</div>
-    ${tierStats.map(x => hbarRow(`${x.l} <span class="muted">${x.n}건</span>`, x.v, tMax, x.n >= 5 ? '#2a78d6' : '#9fc3ef', cpvTxt(x.v))).join('')}</section>`;
-  // 제품별 (기간)
-  const prodRows = statRows(groupBy(cur.filter(d => d.views && cpvBase(d)), d => d.product || '미지정')).sort((a, b) => (a.cpvMed ?? 1e9) - (b.cpvMed ?? 1e9));
-  const pMax = Math.max(1, ...prodRows.map(r => r.cpvMed || 0)) * 1.1;
-  const prodBox = `<section class="card"><div class="card-h"><h2>제품별</h2><span class="muted" style="font-size:12px">${esc(lab)}</span>${info('제품은 11월 말부터 입력돼요. 기존 건은 미지정이에요.')}<div class="right">${ui.admin ? '' : '<button class="btn sm" data-act="unlockMerge">제품명 합치기</button>'}</div></div>
-    ${prodRows.map(r => hbarRow(`${esc(r.k)} <span class="muted">${r.n}건</span>${ui.admin && single && r.k !== '미지정' ? ` <button class="btn sm" data-merge="${esc(r.k)}">합치기</button>` : ''}`, r.cpvMed, pMax, r.k === '미지정' ? '#c4c4c8' : '#2a78d6', cpvTxt(r.cpvMed))).join('') || '<div class="empty">업로드 건이 없어요</div>'}</section>`;
-  // 담당자별 (기간)
-  const ownRows = statRows(groupBy(cur.filter(d => d.views && cpvBase(d)), d => d.owner)).sort((a, b) => (a.cpvMed ?? 1e9) - (b.cpvMed ?? 1e9));
-  const oMax = Math.max(1, ...ownRows.map(r => r.cpvMed || 0)) * 1.1;
-  const ownBox = `<section class="card"><div class="card-h"><h2>담당자별</h2><span class="muted" style="font-size:12px">${esc(lab)} · CPV 한 건 기준</span></div>
-    ${ownRows.map(r => hbarRow(`${esc(r.k)} <span class="muted">${r.n}건</span>`, r.cpvMed, oMax, r.n >= 3 ? '#2a78d6' : '#9fc3ef', cpvTxt(r.cpvMed))).join('') || '<div class="empty">업로드 건이 없어요</div>'}</section>`;
-  // 월별 CPV 추이 (누적)
-  const months = Array.from(new Set(allUp.map(d => d.uploadDate.slice(0, 7)))).sort();
-  const tv = months.map(m => median(allUp.filter(d => d.uploadDate.slice(0, 7) === m && d.views && cpvBase(d)).map(dcpv)));
-  const W = 560, H = 170, L = 34, Rr = 10, T = 18, B = 26, vmax = Math.max(1, ...tv.filter(v => v != null)) * 1.15;
-  const X = i => L + (months.length < 2 ? (W - L - Rr) / 2 : i * (W - L - Rr) / (months.length - 1)), Y = v => T + (1 - v / vmax) * (H - T - B);
-  const pts = tv.map((v, i) => v == null ? null : [X(i), Y(v), v, i]).filter(Boolean);
-  const curIdx = ui.period && !/Q/.test(ui.period) ? months.indexOf(ui.period) : -1;
-  const trend = `<section class="card"><div class="card-h"><h2>월별 CPV 추이</h2><span class="muted" style="font-size:12px">${esc(ui.brand)} · 한 건 기준 · 낮을수록 좋음</span></div>
-    ${pts.length ? `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="월별 CPV 중간값 추이">
-      ${[0, .5, 1].map(f => `<line x1="${L}" x2="${W - Rr}" y1="${Y(vmax * f)}" y2="${Y(vmax * f)}" stroke="#e5e8eb"/><text x="${L - 6}" y="${Y(vmax * f) + 4}" text-anchor="end" font-size="10.5" fill="#6e6e73">${Math.round(vmax * f)}</text>`).join('')}
-      <polyline fill="none" stroke="#2a78d6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="${pts.map(p => p[0] + ',' + p[1]).join(' ')}"/>
-      ${pts.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="${p[3] === curIdx ? 5.5 : 3.5}" fill="${p[3] === curIdx ? '#e42939' : '#2a78d6'}" stroke="#fff" stroke-width="1.5"/><text x="${p[0]}" y="${p[1] - 9}" text-anchor="middle" font-size="10.5" fill="#1d1d1f">${p[2].toFixed(1)}</text>`).join('')}
-      ${months.map((m, i) => `<text x="${X(i)}" y="${H - 6}" text-anchor="middle" font-size="10.5" fill="${i === curIdx ? '#e42939' : '#6e6e73'}">${Number(m.slice(5))}월</text>`).join('')}
-    </svg>` : '<div class="empty">데이터가 없어요</div>'}</section>`;
+  const tierStats = tiers.map(([l, a, b]) => { const ds = allUp.filter(d => d.views && cpvBase(d) && (totalCost(d) || 0) >= a && (totalCost(d) || 0) <= b); return { l, n: ds.length, v: median(ds.map(dcpv)), av: avgViews(ds) }; });
+  const tMax = capMax(tierStats.map(x => x.v), usual);
+  const tierBox = `<section class="card"><div class="card-h"><h2>비용 구간별 효율</h2><span class="muted" style="font-size:12px">전체 기간 · CPV · 평균 조회</span>${info('총 비용(계약금+2차 활용+인센티브) 구간별 한 건 기준 CPV 중간값과 평균 조회. 단가 협상 기준으로 쓰세요.')}</div>
+    ${baseLeg('평소 ' + cpvTxt(usual))}
+    ${tierStats.map(x => hbarRow(`${x.l} <span class="muted">${x.n}건</span>`, x.v, tMax, vsColor(x.v, usual, x.n), x.n ? cvTxt(x.v, x.av) : '—', usual)).join('')}</section>`;
+
+  // 재협찬 1차 vs 2차 (누적)
+  const pairs = groupBy(allUp.filter(d => d.channelId), d => d.channelId + '|' + d.brand).map(([, ds]) => [...ds].sort((a, b) => String(a.uploadDate).localeCompare(String(b.uploadDate)))).filter(ds => ds.length >= 2).map(ds => [ds[0], ds[1]]);
+  const hasV = d => d.views && cpvBase(d);
+  const vp = pairs.filter(([a, b]) => hasV(a) && hasV(b));
+  const c1 = median(vp.map(p => dcpv(p[0]))), c2 = median(vp.map(p => dcpv(p[1]))), v1 = avgViews(vp.map(p => p[0])), v2 = avgViews(vp.map(p => p[1]));
+  const better2 = vp.filter(([a, b]) => dcpv(b) < dcpv(a)).length;
+  const repTxt = c1 && c2 ? (c2 < c1 * .9 ? `2차가 CPV ${(c1 / c2).toFixed(1)}배 좋아요` : c2 > c1 * 1.1 ? `2차가 CPV ${(c2 / c1).toFixed(1)}배 나빠요` : '1차와 2차 CPV가 비슷해요') : '';
+  const repBody = !vp.length ? '<div class="empty">같은 채널·같은 브랜드로 두 번 이상 올라온 건이 아직 없어요.</div>' : `
+    <div class="rep-pair"><div><span>1차</span><b>${cpvTxt(c1)}</b><span>평균 조회 ${big(v1)}</span></div><div><span>2차</span><b style="color:${c2 <= c1 ? 'var(--green)' : 'var(--red)'}">${cpvTxt(c2)}</b><span>평균 조회 ${big(v2)}${delta(v2, v1)}</span></div></div>
+    <p style="margin:0 0 8px;font-size:13px">${repTxt} · ${vp.length}쌍 중 ${better2}쌍에서 2차가 더 효율적${vp.length < 3 ? ' <span class="badge b-grey">3쌍 미만 · 참고용</span>' : ''}</p>
+    <details class="full"><summary>▸ 채널별 보기 (${vp.length}쌍)</summary><table class="mini" style="margin-top:6px"><thead><tr><th>채널</th><th class="r">1차 CPV</th><th class="r">2차 CPV</th><th class="r">조회 1차 → 2차</th></tr></thead><tbody>
+    ${vp.slice(0, 40).map(([a, b]) => `<tr><td>${vidLink(b)}${single ? '' : ' ' + brandTag(b.brand)}</td><td class="r">${cpvTxt(dcpv(a))}</td><td class="r" style="color:${dcpv(b) <= dcpv(a) ? 'var(--green)' : 'var(--red)'}">${cpvTxt(dcpv(b))}</td><td class="r">${big(a.views)} → ${big(b.views)}</td></tr>`).join('')}
+    </tbody></table></details>`;
+  const repBox = `<section class="card"><div class="card-h"><h2>재협찬 1차 vs 2차</h2><span class="muted" style="font-size:12px">전체 기간 · 같은 채널·같은 브랜드</span>${info('같은 채널이 같은 브랜드로 두 번 이상 업로드한 경우, 첫 번째와 두 번째를 짝지어 CPV 중간값·평균 조회를 비교해요.')}</div>${repBody}</section>`;
+
   // 브랜드 × 콘텐츠 유형 (누적, 색칠)
   const types = groupBy(allUp, d => chOf(d).type || '미분류').filter(([, ds]) => ds.length >= 5).sort((a, b) => b[1].length - a[1].length).map(([k]) => k);
   const cls = (v, m) => v == null || m == null ? '' : v <= m * .6 ? 'g2' : v <= m ? 'g1' : v >= m * 2 ? 'r2' : 'r1';
-  const hm = `<section class="card wide hm"><div class="card-h"><h2>브랜드 × 콘텐츠 유형</h2><span class="muted" style="font-size:12px">누적 · CPV 한 건 기준</span>${info('초록은 그 브랜드 평소보다 효율 좋음, 빨강은 나쁨. 진할수록 차이가 커요. 흐린 칸은 3건 미만이라 참고만 하세요.')}</div>
+  const hm = `<section class="card wide hm"><details class="fold" ${ui.folds.hm ? 'open' : ''}><summary data-act="fold" data-fk="hm"><h2>브랜드 × 콘텐츠 유형</h2><span class="muted" style="font-size:12px">전체 기간 · CPV 한 건 기준</span>${info('초록은 그 브랜드 평소보다 효율 좋음, 빨강은 나쁨. 진할수록 차이가 커요. 흐린 칸은 3건 미만이라 참고만 하세요.')}<span class="arw">${ui.folds.hm ? '접기 ▴' : '펼치기 ▾'}</span></summary>
     <div style="overflow-x:auto"><table><thead><tr><th></th>${types.map(ty => `<th style="text-align:center">${esc(ty)}</th>`).join('')}</tr></thead><tbody>
     ${brandsOn().map(b => `<tr><td>${brandTag(b)}</td>${types.map(ty => { const ds = allUp.filter(d => d.brand === b && (chOf(d).type || '미분류') === ty && d.views && cpvBase(d)); if (!ds.length) return '<td class="muted">·</td>'; const v = median(ds.map(dcpv)); return `<td class="${cls(v, meds[b])} ${ds.length < 3 ? 'dim' : ''}" title="${esc(b)} · ${esc(ty)} · ${ds.length}건">${cpvTxt(v)}</td>`; }).join('')}</tr>`).join('')}
-    </tbody></table></div></section>`;
+    </tbody></table></div></details></section>`;
   // 전체 목록 (접힘)
   const sorters = { cpv: (a, b) => (dcpv(a) ?? 1e9) - (dcpv(b) ?? 1e9), views: (a, b) => (b.views || 0) - (a.views || 0), cost: (a, b) => (totalCost(b) || 0) - (totalCost(a) || 0), date: (a, b) => String(b.uploadDate).localeCompare(String(a.uploadDate)) };
   const rows = [...cur].sort(sorters[ui.psort] || sorters.cpv);
   const sth = (k, l, c = 'r') => `<th class="${c} sortable" data-psort="${k}">${l}${ui.psort === k ? ' •' : ''}</th>`;
   const full = cur.length ? `<section class="card wide"><details class="full" ${ui.fullOpen ? 'open' : ''}><summary data-act="toggleFull">▸ 전체 목록 보기 (${cur.length}건)</summary>
     <div style="overflow-x:auto;margin-top:8px"><table><thead><tr><th>채널</th>${single ? '' : '<th>브랜드</th>'}<th>제품</th><th>담당</th><th>유형</th>${sth('date', '업로드일', '')}${sth('cost', '총 비용')}${sth('views', '조회수')}${sth('cpv', 'CPV')}<th>평가</th></tr></thead><tbody>
-    ${rows.slice(0, ui.pLimit).map(d => `<tr class="click" data-deal="${esc(d.id)}"><td>${vidLink(d)}</td>${single ? '' : `<td>${brandTag(d.brand)}</td>`}<td>${esc(d.product || '')}</td><td>${esc(d.owner)}</td><td>${esc(chOf(d).type || '')}</td><td class="num">${esc(d.uploadDate)}</td><td class="r num">${won(totalCost(d))}</td><td class="r num">${big(d.views)}</td><td class="r num">${cpvTxt(dcpv(d))}</td><td>${rating(d, cuts)}${isRepeat(d) ? ' <span class="badge b-blue">재협찬</span>' : ''}</td></tr>`).join('')}
+    ${rows.slice(0, ui.pLimit).map(d => `<tr class="click" data-deal="${esc(d.id)}"><td>${vidLink(d)}</td>${single ? '' : `<td>${brandTag(d.brand)}</td>`}<td>${esc(prodShort(d))}</td><td>${esc(d.owner)}</td><td>${esc(chOf(d).type || '')}</td><td class="num">${esc(d.uploadDate)}${isLateUp(d) ? ' ' + lateTag(d) : ''}</td><td class="r num">${won(totalCost(d))}</td><td class="r num">${big(d.views)}</td><td class="r num">${cpvTxt(dcpv(d))}</td><td>${rating(d, cuts)}${isRepeat(d) ? ' <span class="badge b-blue">재협찬</span>' : ''}</td></tr>`).join('')}
     </tbody></table></div>${rows.length > ui.pLimit ? `<button class="more" data-act="pmore">${rows.length - ui.pLimit}건 더 보기</button>` : ''}</details></section>` : '';
   return `<div class="page-h"><h1>성과</h1><span class="muted">${esc(ui.brand)} · ${esc(lab)}${pp ? ' · 비교 ' + esc(plab) : ''}</span><div class="right"><button class="btn" data-act="exportReport">리포트 엑셀</button></div></div>
-  ${sum}${kpis}<div class="perf-grid">${rank}${tierBox}${prodBox}${ownBox}${trend}${hm}${full}</div>`;
+  ${sum}${kpis}<div class="perf-grid">${brandCmp}${budgetBox}${lateBox}${rank}${prodBox}${ownBox}${full}
+    <div class="sec-div"><b>전체 기간 누적</b><span>위에서 고른 기간과 관계없이 지금까지 쌓인 ${esc(ui.brand)} 데이터예요</span></div>
+    ${trend}${tierBox}${repBox}${hm}</div>`;
 }
 function exportReport(){
   if (typeof XLSX === 'undefined') return toast('엑셀 라이브러리를 불러오지 못했습니다', true);
@@ -825,8 +941,8 @@ function exportReport(){
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet([{ 브랜드: ui.brand, 기간: periodLabel(), 업로드: s.n, 집행액: s.cost, 총조회수: s.views, 'CPV(전체)': s.cpvAll && +s.cpvAll.toFixed(2), 'CPV(한건기준)': s.cpvMed && +s.cpvMed.toFixed(2), 예상대비: s.hit && Math.round(s.hit * 100) + '%' }]), '요약');
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(cur.map(d => { const c = chOf(d), r = rating(d, cuts).replace(/<[^>]+>/g, ''); return { 채널: c.name, 브랜드: d.brand, 제품: d.product || '', 담당자: d.owner, 팔로워: c.followers, 유형: c.type || '', 업로드일: d.uploadDate, 업로드URL: d.uploadUrl || '', 계약금: d.cost, '2차활용비': d.secondUse, 인센티브: d.incentive, 총비용: totalCost(d), 조회수: d.views, CPV: dcpv(d) && +dcpv(d).toFixed(2), 예상대비: d.views && d.expected ? Math.round(d.views / d.expected * 100) + '%' : '', 평가: r, 재협찬: isRepeat(d) ? 'Y' : '', 확인필요: suspicious(d).join(', ') }; })), '인플루언서별');
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(statRows(groupBy(cur, d => d.product || '미지정')).map(r => ({ 제품: r.k, 건수: r.n, 집행액: r.cost, 조회수: r.views, 'CPV중간값': r.cpvMed && +r.cpvMed.toFixed(2) }))), '제품별');
-  const months = Array.from(new Set(allUp.map(d => d.uploadDate.slice(0, 7)))).sort();
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(months.map(m => { const x = summarize(allUp.filter(d => d.uploadDate.slice(0, 7) === m)); return { 월: m, 업로드: x.n, 집행액: x.cost, 조회수: x.views, 'CPV(전체)': x.cpvAll && +x.cpvAll.toFixed(2), 'CPV(한건기준)': x.cpvMed && +x.cpvMed.toFixed(2) }; })), '월별추이');
+  const months = Array.from(new Set(allUp.map(effMonth).filter(Boolean))).sort();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(months.map(m => { const x = summarize(allUp.filter(d => effMonth(d) === m)); return { 월: m, 업로드: x.n, 집행액: x.cost, 조회수: x.views, 'CPV(전체)': x.cpvAll && +x.cpvAll.toFixed(2), 'CPV(한건기준)': x.cpvMed && +x.cpvMed.toFixed(2) }; })), '월별추이');
   XLSX.writeFile(wb, `성과리포트_${ui.brand}_${periodLabel().replace(/\s/g, '')}.xlsx`);
 }
 
@@ -875,7 +991,7 @@ function openDeal(id, presetStage){
       <div class="field"><label for="f-brand">브랜드</label><select id="f-brand" name="brand">${CONFIG.BRANDS.map(b => `<option ${b.name === d.brand ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select></div>
       <div class="field"><label for="f-owner">담당자</label><select id="f-owner" name="owner">${owners().map(o => `<option ${o === d.owner ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></div>
       <div class="field full need-prod"><label for="f-product">제품 <span class="muted" style="font-size:11px">· 계약부터 필수, 입력하면 기존 제품명이 떠요</span></label><input id="f-product" name="product" list="dl-product" autocomplete="off" value="${esc(d.product || '')}">${dl('dl-product', d.brand)}</div>
-      ${nf('cost', '계약금 (원)', d.cost, 'need-cost')}${f('contractDate', '계약일', d.contractDate, 'date')}${nf('secondUse', '2차 활용비 (원)', d.secondUse)}${nf('incentive', '인센티브 (원)', d.incentive)}
+      ${nf('cost', '계약금 (원)', d.cost, 'need-cost')}${f('contractDate', '계약일', d.contractDate, 'date')}<div class="field need-plan"><label for="f-planMonth">집행 월 <span class="muted" style="font-size:11px">· 계약부터 필수</span></label><input id="f-planMonth" name="planMonth" type="month" placeholder="2026-12" value="${esc(pmVal(d.planMonth) || (isSpend(d) ? autoPlan(d) || '' : ''))}"></div><div class="field" style="align-self:end"><p class="muted" style="font-size:11.5px;margin:0 0 6px;line-height:1.5">파이프라인·예산·성과가 이 달로 잡혀요. 업로드가 늦어져도 바뀌지 않아요.</p></div>${nf('secondUse', '2차 활용비 (원)', d.secondUse)}${nf('incentive', '인센티브 (원)', d.incentive)}
       <div class="field full"><div class="calc" style="margin:0"><span class="muted" style="white-space:nowrap">총 비용 · 예산 반영</span><b class="num" id="totalOut" style="text-align:right"></b></div></div>
       <div class="field full" id="budgetHint"></div>
       <div class="field full"><label for="f-reason">선정 사유</label><input id="f-reason" name="reason" value="${esc(d.reason || '')}"></div>
@@ -900,7 +1016,7 @@ function openDeal(id, presetStage){
     $('#totalOut').innerHTML = cost == null ? '—' : won(cost) + (su || inc ? `<br><small class="muted" style="font-weight:400">계약금 ${won(base || 0)}${su ? ' + 2차 활용 ' + won(su) : ''}${inc ? ' + 인센티브 ' + won(inc) : ''}</small>` : '');
     $('#cpvOut').textContent = cpvTxt(cpv((base || 0) + (inc || 0), views)) + (su && views ? ` · 2차 활용 포함 시 ${cpvTxt(cpv(cost, views))}` : '');
     const st = ui.drawer.stage, brand = form.brand.value;
-    const m = (form.contractDate.value || form.uploadDate.value || today()).slice(0, 7);
+    const m = pmVal(form.planMonth.value) || (form.contractDate.value || form.uploadDate.value || today()).slice(0, 7);
     const hint = $('#budgetHint');
     if ((st === '계약' || st === '업로드') && cost){
       const bu = budgetOf(brand, m), others = usedOf(brand, m) - (isSpend(d) && d.brand === brand && monthOf(d) === m ? (totalCost(d) || 0) : 0), left = bu - others - cost;
@@ -908,12 +1024,15 @@ function openDeal(id, presetStage){
     } else hint.innerHTML = '';
   };
   form.oninput = upd; upd();
+  form.contractDate.addEventListener('change', () => { if (!form.planMonth.value && pmVal(form.contractDate.value) && isSpendStage(ui.drawer.stage)) { form.planMonth.value = pmVal(form.contractDate.value); upd(); } });
   form.brand.addEventListener('change', () => { const x = $('#dl-product'); if (x) x.outerHTML = dl('dl-product', form.brand.value); });
   if (presetStage && presetStage !== d.stage) stageMsg(presetStage);
 }
+const isSpendStage = s => s === '계약' || s === '업로드';
 function stageMsg(s){
   const el = $('#stageMsg'); if (!el) return;
-  el.innerHTML = s === '계약' ? '<div class="notice orange">계약으로 옮기려면 제품, 계약금, 계약일을 입력하고 저장하세요.</div>' : s === '업로드' ? '<div class="notice orange">업로드로 옮기려면 제품, 업로드 URL, 업로드일을 입력하고 저장하세요.</div>' : '';
+  const pmIn = $('#f-planMonth'); if (pmIn && isSpendStage(s) && !pmIn.value) pmIn.value = pmVal($('#f-contractDate') && $('#f-contractDate').value) || thisMonth();
+  el.innerHTML = s === '계약' ? '<div class="notice orange">계약으로 옮기려면 제품, 계약금, 계약일, 집행 월을 입력하고 저장하세요.</div>' : s === '업로드' ? '<div class="notice orange">업로드로 옮기려면 제품, 업로드 URL, 업로드일을 입력하고 저장하세요.</div>' : '';
   const first = s === '계약' ? $('#f-cost') : s === '업로드' ? $('#f-uploadUrl') : null;
   if (first) setTimeout(() => first.focus(), 220);
 }
@@ -926,10 +1045,12 @@ async function saveDealForm(){
   if ((st === '계약' || st === '업로드') && !v.contractDate && !d.flag) { if (st === '계약') miss.push('contractDate'); }
   if (st === '업로드'){ if (!v.uploadUrl) miss.push('uploadUrl'); if (!v.uploadDate) miss.push('uploadDate'); }
   if ((st === '계약' || st === '업로드') && st !== d.stage && !String(v.product || '').trim()) miss.push('product');
+  if ((st === '계약' || st === '업로드') && !pmVal(v.planMonth)) miss.push('planMonth');
   if (miss.length){ miss.forEach(k => { const el = $('#f-' + k); el && el.closest('.field').classList.add('err'); }); $('#f-' + miss[0]).focus(); toast(st + ' 단계에 필요한 항목을 입력하세요', true); return; }
   const c = Object.assign({}, chOf(d));
   const product = String(v.product || '').trim() === String(d.product || '') ? (d.product || null) : resolveProduct(v.brand, v.product);
   const nd = Object.assign({}, d, { product, stage: st, brand: v.brand, owner: v.owner, cost: toNum(v.cost), secondUse: toNum(v.secondUse), incentive: toNum(v.incentive), contractDate: v.contractDate || null, reason: v.reason || null, note: v.note || null, uploadUrl: v.uploadUrl || null, uploadDate: v.uploadDate || null, views: toNum(v.views), expected: toNum(v.expected) });
+  nd.planMonth = pmVal(v.planMonth) || null;
   if (nd.flag === '비용 미입력' && nd.cost != null) nd.flag = null;
   const nc = Object.assign(c, { url: v.c_url || null, handle: c.handle || handleOf(v.c_url), followers: toNum(v.c_followers), type: v.c_type || null, v1: toNum(v.c_v1), v2: toNum(v.c_v2), v3: toNum(v.c_v3) });
   const btn = document.querySelector('[data-act="saveDeal"]'); btn.disabled = true;
@@ -1025,7 +1146,7 @@ function closeModal(){ $('#modal').hidden = true; $('#modal').innerHTML = ''; }
 /* ---------- export ---------- */
 function exportXlsx(){
   if (typeof XLSX === 'undefined') return toast('엑셀 라이브러리를 불러오지 못했습니다', true);
-  const deals = DB.deals.filter(d => inBrand(d) && inPeriodDeal(d)).map(d => { const c = chOf(d); return { 채널명: c.name, 제품: d.product || '', 계정: c.handle || '', 계정URL: c.url || '', 브랜드: d.brand, 담당자: d.owner, 단계: d.stage, 팔로워: c.followers, 유형: c.type || '', 예상조회수: d.expected, 선정사유: d.reason || '', 계약금: d.cost, '2차활용비': d.secondUse, 인센티브: d.incentive, 총비용: totalCost(d), 계약일: d.contractDate || '', 업로드URL: d.uploadUrl || '', 업로드일: d.uploadDate || '', 조회수: d.views, CPV: dcpv(d) ? +dcpv(d).toFixed(2) : null, 확인필요: d.flag || '', 비고: d.note || '', 최종수정: d.updatedBy || '' }; });
+  const deals = DB.deals.filter(d => inBrand(d) && inPeriodDeal(d)).map(d => { const c = chOf(d); return { 채널명: c.name, 제품: d.product || '', 계정: c.handle || '', 계정URL: c.url || '', 브랜드: d.brand, 담당자: d.owner, 단계: d.stage, 집행월: isSpend(d) ? (planOf(d) || '') : '', 팔로워: c.followers, 유형: c.type || '', 예상조회수: d.expected, 선정사유: d.reason || '', 계약금: d.cost, '2차활용비': d.secondUse, 인센티브: d.incentive, 총비용: totalCost(d), 계약일: d.contractDate || '', 업로드URL: d.uploadUrl || '', 업로드일: d.uploadDate || '', 조회수: d.views, CPV: dcpv(d) ? +dcpv(d).toFixed(2) : null, 확인필요: d.flag || '', 비고: d.note || '', 최종수정: d.updatedBy || '' }; });
   const budg = CONFIG.BRANDS.map(b => { const r = { 브랜드: b.name }; CONFIG.MONTHS.forEach(m => { r[m + '월 예산'] = budgetOf(b.name, ym(m)); r[m + '월 사용'] = usedOf(b.name, ym(m)); }); return r; });
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(deals), '협찬건');
@@ -1049,7 +1170,7 @@ function vaSafeLink(value){
   try { const u = new URL(s); return !u.username && !u.password && /^https?:$/.test(u.protocol) ? u.href : null; }
   catch (_) { return null; }
 }
-const vaMonthLabel = key => key === 'all' ? '전체 기간' : key === 'unknown' ? '업로드일 확인 필요' : key.slice(0,4) + '년 ' + Number(key.slice(5)) + '월';
+const vaMonthLabel = key => key === 'all' ? '전체 기간' : key === 'unknown' ? '집행 월 확인 필요' : key.slice(0,4) + '년 ' + Number(key.slice(5)) + '월';
 const vaViewLabel = n => n == null ? '미입력' : big(n);
 const vaCpvNum = n => n == null ? null : n.toLocaleString('ko-KR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const vaCpvLabel = n => n == null ? '미입력' : vaCpvNum(n) + '원/회';
@@ -1157,7 +1278,7 @@ function vaRows(){
     const cpvValue = Number.isFinite(computedCpv) && computedCpv >= 0 ? computedCpv : null;
     const cost = totalCost(d);
     const analysis = vaAnalysisDb.get(vaReelId(link)) || null;
-    return { d, ch, date, analysis, month: date ? date.slice(0,7) : 'unknown', link, views, cpv: cpvValue,
+    return { d, ch, date, analysis, month: effMonth(d) || 'unknown', link, views, cpv: cpvValue,
       cost: Number.isFinite(cost) ? cost : null, id: String(d.id),
       brand: String(d.brand ?? '').trim() || '브랜드 미입력',
       state: analysis ? '분석 완료' : link ? '분석 대기' : supplied ? '링크 확인 필요' : '링크 필요' };
@@ -1219,7 +1340,7 @@ function viewVideoAnalysis(){
   const linkNeeded = shown.length - completed - waiting;
   const options = (values, val, label) => values.map(k => `<option value="${esc(k)}" ${k === val ? 'selected' : ''}>${esc(label(k))}</option>`).join('');
   return `<div class="va-root"><div class="va-head"><div><h1>영상 분석</h1><p class="va-sub">업로드된 협찬 영상의 계정과 성과를 한곳에서 확인해요.</p></div>
-    <div class="va-filters"><label for="va-month">업로드 월<select class="sel" id="va-month">${options(monthKeys,vaState.month,vaMonthLabel)}</select></label><label for="va-brand">영상 브랜드<select class="sel" id="va-brand">${options(brands,ui.brand,b => b)}</select></label></div></div>
+    <div class="va-filters"><label for="va-month">집행 월<select class="sel" id="va-month">${options(monthKeys,vaState.month,vaMonthLabel)}</select></label><label for="va-brand">영상 브랜드<select class="sel" id="va-brand">${options(brands,ui.brand,b => b)}</select></label></div></div>
     <div class="va-statusline va-sub"><span><strong>업로드 ${full(shown.length)}건</strong></span><span>분석 완료 ${full(completed)}건</span><span>분석 대기 ${full(waiting)}건</span><span>링크 필요·확인 ${full(linkNeeded)}건</span>${vaState.month === thisMonth() ? '<span>이번 달 · 잠정 순위</span>' : ''}</div>
     <div class="va-layout"><section class="va-card va-rank" aria-labelledby="va-rank-title"><div class="va-card-head"><h2 id="va-rank-title">${vaState.order === 'cpv' ? 'CPV 낮은 5개' : '조회수 상위 5개'}</h2><span class="va-sub">${esc(ui.brand === '전체' ? '전체 브랜드 통합' : ui.brand)}</span></div>
     <div class="va-sort" role="group" aria-label="상위 5개 정렬"><button type="button" class="btn sm" data-act="va-sort" data-va-order="views" aria-pressed="${vaState.order === 'views'}">조회수 순</button><button type="button" class="btn sm" data-act="va-sort" data-va-order="cpv" aria-pressed="${vaState.order === 'cpv'}">CPV 낮은 순</button></div>
@@ -1260,9 +1381,9 @@ function bindBoard(){
       e.preventDefault(); col.classList.remove('drop');
       const id = dragId || e.dataTransfer.getData('text/plain'), s = col.dataset.stage, d = DB.deals.find(x => x.id === id);
       if (!d || d.stage === s) return;
-      const needCost = (s === '계약' || s === '업로드') && (d.cost == null || !d.product), needUp = s === '업로드' && (!d.uploadUrl || !d.uploadDate), needDate = s === '계약' && !d.contractDate;
+      const needCost = (s === '계약' || s === '업로드') && (d.cost == null || !d.product), needUp = s === '업로드' && (!d.uploadUrl || !d.uploadDate), needDate = (s === '계약' && !d.contractDate) || (isSpendStage(s) && !planOf(d));
       if (needCost || needUp || needDate) return openDeal(id, s);
-      try { await saveRec('deals', Object.assign({}, d, { stage: s })); toast(`${chOf(d).name} → ${s}`); render(); } catch(_){}
+      try { await saveRec('deals', Object.assign({}, d, { stage: s, planMonth: isSpendStage(s) ? planOf(d) : (d.planMonth || null) })); toast(`${chOf(d).name} → ${s}`); render(); } catch(_){}
     };
   });
 }
@@ -1315,6 +1436,9 @@ document.addEventListener('click', async e => {
     case 'tblmore': ui.tblLimit += 300; render(); break;
     case 'chmore': ui.chLimit += 300; render(); break;
     case 'export': exportXlsx(); break;
+    case 'showLate': ui.view = 'home'; ui.taskKind = 'late'; ui.mine = false; closeDrawer(); render(); $('#content').scrollTop = 0; break;
+    case 'fold': e.preventDefault(); ui.folds[ds.fk] = !ui.folds[ds.fk]; render(); break;
+    case 'trend': ui.trendMetric = ds.tm === 'views' ? 'views' : 'cpv'; render(); break;
     case 'exportReport': exportReport(); break;
     case 'pmore': ui.pLimit += 200; ui.fullOpen = true; render(); break;
     case 'rankAll': ui.rankAll = !ui.rankAll; render(); break;
