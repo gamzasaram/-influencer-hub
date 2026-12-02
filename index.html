@@ -415,7 +415,8 @@ const autoPlan = d => {
 };
 const planOf = d => pmVal(d.planMonth) || autoPlan(d);
 // 한 건은 한 달에만 속함 — 후보·컨택·협의·보류는 등록 월, 계약·업로드는 집행 월
-const effMonth = d => isSpend(d) ? (planOf(d) || pmVal(d.createdAt)) : (pmVal(d.createdAt) || autoPlan(d));
+// 계약까지 갔다가 되돌린 건은 저장된 집행 월이 있으므로 그 달에 남음. 계약까지 간 적 없는 건은 등록 월
+const effMonth = d => isSpend(d) ? (planOf(d) || pmVal(d.createdAt)) : (pmVal(d.planMonth) || pmVal(d.createdAt) || autoPlan(d));
 const monthOf = effMonth;
 const upMonth = d => pmVal(d.uploadDate);
 const isLate = d => d.stage === '계약' && !d.uploadUrl && !!planOf(d) && planOf(d) < thisMonth();
@@ -822,11 +823,25 @@ function viewPerf(){
   // 브랜드 비교 (전체 보기일 때, 기간)
   const brandCmp = single ? '' : (() => {
     const prevAll = pp ? perfSet(pp) : [];
-    const rows = CONFIG.BRANDS.map(b => { const ds = cur.filter(d => d.brand === b.name), pds = prevAll.filter(d => d.brand === b.name), x = summarize(ds), px = pds.length ? summarize(pds) : null; return { b: b.name, x, px }; });
+    const okV = d => d.views && cpvBase(d);
+    // 합산 CPV = (계약금+인센티브 합) ÷ 총 조회수 — 조회수가 입력된 건 기준
+    const sumCpv = ds => { const v = ds.filter(okV), vw = v.reduce((a, d) => a + d.views, 0); return vw ? v.reduce((a, d) => a + cpvBase(d), 0) / vw : null; };
+    const rows = CONFIG.BRANDS.map(b => { const ds = cur.filter(d => d.brand === b.name), pds = prevAll.filter(d => d.brand === b.name);
+      return { b: b.name, ds, x: summarize(ds), px: pds.length ? summarize(pds) : null, sc: sumCpv(ds), psc: pds.length ? sumCpv(pds) : null }; });
     const cMax = Math.max(1, ...rows.map(r => r.x.cpvMed || 0)) * 1.1;
-    return `<section class="card wide"><div class="card-h"><h2>브랜드 비교</h2><span class="muted" style="font-size:12px">${esc(lab)} · 업로드 건 · 색은 각 브랜드 평소 대비</span>${pp ? info('옆 %는 ' + plab + ' 대비. CPV는 내려갈수록, 평균 조회는 올라갈수록 좋아요.') : ''}</div>
-      <div style="overflow-x:auto"><table class="mini"><thead><tr><th>브랜드</th><th class="r">업로드</th><th class="r">집행액</th><th style="width:34%">CPV 한 건 기준</th><th class="r">평균 조회</th></tr></thead><tbody>
-      ${rows.map(r => `<tr><td>${brandTag(r.b)}</td><td class="r">${r.x.n}건</td><td class="r">${won(r.x.cost)}</td><td><div class="hb" style="grid-template-columns:1fr;padding:0"><div class="tr"><i style="width:${r.x.cpvMed == null ? 0 : Math.min(r.x.cpvMed, cMax) / cMax * 60}%;background:${vsColor(r.x.cpvMed, meds[r.b], r.x.n)}"></i><span style="left:calc(${r.x.cpvMed == null ? 0 : Math.min(r.x.cpvMed, cMax) / cMax * 60}% + 6px)">${cpvTxt(r.x.cpvMed)}${r.px ? delta(r.x.cpvMed, r.px.cpvMed, true) : ''} <span class="muted">평소 ${cpvTxt(meds[r.b])}</span></span></div></div></td><td class="r">${big(r.x.avgV)}${r.px ? delta(r.x.avgV, r.px.avgV) : ''}</td></tr>`).join('')}
+    const bar = r => { const w = r.x.cpvMed == null ? 0 : Math.min(r.x.cpvMed, cMax) / cMax * 55;
+      return `<div class="hb" style="grid-template-columns:1fr;padding:0"><div class="tr"><i style="width:${w}%;background:${vsColor(r.x.cpvMed, meds[r.b], r.x.n)}"></i><span style="left:calc(${w}% + 6px)">${cpvTxt(r.x.cpvMed)}${r.px ? delta(r.x.cpvMed, r.px.cpvMed, true) : ''} <span class="muted">평소 ${cpvTxt(meds[r.b])}</span></span></div></div>`; };
+    const detail = r => {
+      const ds = [...r.ds].sort((a, b) => (okV(a) ? dcpv(a) : 1e12) - (okV(b) ? dcpv(b) : 1e12));
+      if (!ds.length) return '<div class="empty" style="padding:8px">이 기간 업로드 건이 없어요</div>';
+      return `<table class="mini" style="background:var(--bg);border-radius:8px"><thead><tr><th>채널</th><th>제품</th><th>담당</th><th>업로드일</th><th class="r">총 비용</th><th class="r">조회수</th><th class="r">CPV</th></tr></thead><tbody>
+        ${ds.map(d => { const c = okV(d) ? dcpv(d) : null; return `<tr><td>${vidLink(d)}</td><td>${esc(prodShort(d))}</td><td>${esc(d.owner)}</td><td>${esc(d.uploadDate || '')}${isLateUp(d) ? ' ' + lateTag(d) : ''}</td><td class="r">${won(totalCost(d))}</td><td class="r">${d.views != null ? Number(d.views).toLocaleString() : '<span class="muted">미입력</span>'}</td><td class="r" style="font-weight:590;color:${c == null ? 'var(--muted)' : c <= (meds[r.b] ?? c) ? 'var(--green)' : 'var(--red)'}">${cpvTxt(c)}</td></tr>`; }).join('')}
+        </tbody></table>`;
+    };
+    return `<section class="card wide"><div class="card-h"><h2>브랜드 비교</h2><span class="muted" style="font-size:12px">${esc(lab)} · 업로드 건 · 브랜드 줄을 누르면 영상별 숫자가 펼쳐져요</span>${info('합산 CPV = (계약금+인센티브) 합계 ÷ 총 조회수, 조회수가 입력된 건 기준. CPV 한 건 기준 = 영상별 CPV의 중간값. 색은 각 브랜드 평소 대비, 옆 %는 ' + (plab || '직전 기간') + ' 대비.')}</div>
+      <div style="overflow-x:auto"><table class="mini"><thead><tr><th>브랜드</th><th class="r">업로드</th><th class="r">집행액</th><th class="r">총 조회수</th><th class="r">합산 CPV</th><th style="width:27%">CPV 한 건 기준</th><th class="r">평균 조회</th></tr></thead><tbody>
+      ${rows.map(r => { const open = !!ui.folds['bc_' + r.b];
+        return `<tr class="click" data-act="fold" data-fk="bc_${esc(r.b)}" title="눌러서 영상별 보기"><td><span class="muted" style="display:inline-block;width:12px">${open ? '▾' : '▸'}</span>${brandTag(r.b)}</td><td class="r">${r.x.n}건</td><td class="r">${won(r.x.cost)}</td><td class="r">${big(r.x.views)}${r.px ? delta(r.x.views, r.px.views) : ''}</td><td class="r">${cpvTxt(r.sc)}${r.psc != null ? delta(r.sc, r.psc, true) : ''}</td><td>${bar(r)}</td><td class="r">${big(r.x.avgV)}${r.px ? delta(r.x.avgV, r.px.avgV) : ''}</td></tr>${open ? `<tr><td colspan="7" style="padding:4px 0 12px 18px">${detail(r)}</td></tr>` : ''}`; }).join('')}
       </tbody></table></div></section>`;
   })();
 
@@ -1030,7 +1045,11 @@ function openDeal(id, presetStage){
     } else hint.innerHTML = '';
   };
   form.oninput = upd; upd();
-  form.contractDate.addEventListener('change', () => { if (!form.planMonth.value && pmVal(form.contractDate.value) && isSpendStage(ui.drawer.stage)) { form.planMonth.value = pmVal(form.contractDate.value); upd(); } });
+  // 집행 월을 직접 고치기 전까지는 계약일을 따라감. 저장된 집행 월이 계약 월과 다르면(이월 등) 직접 정한 값으로 보고 유지
+  let planTouched = !!pmVal(d.planMonth) && pmVal(d.planMonth) !== pmVal(d.contractDate);
+  form.planMonth.addEventListener('input', () => { planTouched = true; });
+  form.contractDate.addEventListener('change', () => { const m = pmVal(form.contractDate.value);
+    if (m && !planTouched && (form.planMonth.value || isSpendStage(ui.drawer.stage))) { form.planMonth.value = m; upd(); } });
   form.brand.addEventListener('change', () => { const x = $('#dl-product'); if (x) x.outerHTML = dl('dl-product', form.brand.value); });
   if (presetStage && presetStage !== d.stage) stageMsg(presetStage);
 }
@@ -1057,6 +1076,7 @@ async function saveDealForm(){
   const product = String(v.product || '').trim() === String(d.product || '') ? (d.product || null) : resolveProduct(v.brand, v.product);
   const nd = Object.assign({}, d, { product, stage: st, brand: v.brand, owner: v.owner, cost: toNum(v.cost), secondUse: toNum(v.secondUse), incentive: toNum(v.incentive), contractDate: v.contractDate || null, reason: v.reason || null, note: v.note || null, uploadUrl: v.uploadUrl || null, uploadDate: v.uploadDate || null, views: toNum(v.views), expected: toNum(v.expected) });
   nd.planMonth = pmVal(v.planMonth) || null;
+  if (!isSpendStage(st) && !isSpend(d) && !pmVal(d.planMonth)) nd.planMonth = null;
   if (nd.flag === '비용 미입력' && nd.cost != null) nd.flag = null;
   const nc = Object.assign(c, { url: v.c_url || null, handle: c.handle || handleOf(v.c_url), followers: toNum(v.c_followers), type: v.c_type || null, v1: toNum(v.c_v1), v2: toNum(v.c_v2), v3: toNum(v.c_v3) });
   const btn = document.querySelector('[data-act="saveDeal"]'); btn.disabled = true;
@@ -1389,7 +1409,7 @@ function bindBoard(){
       if (!d || d.stage === s) return;
       const needCost = (s === '계약' || s === '업로드') && (d.cost == null || !d.product), needUp = s === '업로드' && (!d.uploadUrl || !d.uploadDate), needDate = (s === '계약' && !d.contractDate) || (isSpendStage(s) && !planOf(d));
       if (needCost || needUp || needDate) return openDeal(id, s);
-      try { await saveRec('deals', Object.assign({}, d, { stage: s, planMonth: isSpendStage(s) ? planOf(d) : (d.planMonth || null) })); toast(`${chOf(d).name} → ${s}`); render(); } catch(_){}
+      try { await saveRec('deals', Object.assign({}, d, { stage: s, planMonth: (isSpendStage(s) || isSpend(d)) ? planOf(d) : (d.planMonth || null) })); toast(`${chOf(d).name} → ${s}`); render(); } catch(_){}
     };
   });
 }
