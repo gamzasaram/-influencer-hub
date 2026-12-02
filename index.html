@@ -405,9 +405,14 @@ function normalize(rec){ for (const k in rec){ if (rec[k] === '') rec[k] = null;
 function index(){ CH = new Map(DB.channels.map(c => [c.id, c])); }
 const chOf = d => CH.get(d.channelId) || { name: '(채널 없음)' };
 const isSpend = d => d.stage === '계약' || d.stage === '업로드';
-// 집행 월(planMonth): 계약·업로드 건이 속하는 달. 비어 있으면 계약일의 달 → 업로드일의 달로 계산
+// 집행 월(planMonth): 계약·업로드 건이 속하는 달. 입력된 값이 있으면 그대로 고정.
+// 비어 있는 기존 건: 업로드된 건 = 업로드 월(단, 다음 달 1~5일 업로드면 계약 월) / 미업로드 계약 건 = 계약 월(지나면 '업로드 지연')
 const pmVal = v => { const x = String(v ?? '').trim().slice(0, 7); return /^\d{4}-\d{2}$/.test(x) ? x : null; };
-const autoPlan = d => pmVal(d.contractDate) || pmVal(d.uploadDate);
+const autoPlan = d => {
+  const u = pmVal(d.uploadDate), c = pmVal(d.contractDate);
+  if (u){ const day = +String(d.uploadDate).slice(8, 10); return c && c < u && day >= 1 && day <= 5 ? c : u; }
+  return c || (d.stage === '계약' ? thisMonth() : null);
+};
 const planOf = d => pmVal(d.planMonth) || autoPlan(d);
 // 한 건은 한 달에만 속함 — 후보·컨택·협의·보류는 등록 월, 계약·업로드는 집행 월
 const effMonth = d => isSpend(d) ? (planOf(d) || pmVal(d.createdAt)) : (pmVal(d.createdAt) || autoPlan(d));
@@ -470,7 +475,8 @@ const inBrand = d => ui.brand === '전체' || d.brand === ui.brand;
 const matchQ = d => { if (!ui.q) return true; const c = chOf(d); const q = normName(ui.q); return normName(c.name).includes(q) || normName(c.handle).includes(q) || normName(d.owner).includes(q); };
 const budgetOf = (brand, m) => DB.budgets[brand + '|' + m] || 0;
 const usedOf = (brand, m) => DB.deals.reduce((s, d) => s + (d.brand === brand && isSpend(d) && monthOf(d) === m ? (totalCost(d) || 0) : 0), 0);
-const homeDate = d => effMonth(d) || '';
+// 할 일 범위(최근 두 달)는 이월과 관계없이 원래 날짜로 판단 — 11월 이전 건이 이월로 다시 나오지 않게
+const homeDate = d => pmVal(d.planMonth) || pmVal(d.contractDate) || pmVal(d.uploadDate) || pmVal(d.createdAt) || '';
 function taskFrom(){ const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - (CONFIG.TASK_MONTHS - 1)); const r = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); return r > CONFIG.HOME_FROM ? r : CONFIG.HOME_FROM; }
 const isRecent = d => homeDate(d) >= taskFrom();
 function homeMonths(){ const out = []; let [y, m] = CONFIG.HOME_FROM.split('-').map(Number); const end = [thisMonth(), ...Object.keys(DB.budgets).map(k => k.split('|')[1])].sort().pop(); for (let i = 0; i < 36; i++){ const k = y + '-' + String(m).padStart(2, '0'); if (k > end) break; out.push(k); m++; if (m > 12){ m = 1; y++; } } return out; }
