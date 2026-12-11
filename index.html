@@ -345,6 +345,7 @@ details.full summary::-webkit-details-marker{display:none}
 #workLayer .mbox{display:flex;flex-direction:column;max-height:calc(100dvh - 32px);overflow:hidden}#workLayer .mbox>.mh{flex:none}#workLayer .mbox>.mb{min-height:0;overflow:auto;flex:1 1 auto}#sendDock{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:7px;padding:10px 14px;border-top:1px solid var(--line);background:var(--card,#fff)}#sendDock .btn{min-height:36px;white-space:normal}#sendDock #dockOpen{flex:1 1 180px}#sendDock .send-dock-switch{display:flex;gap:4px}#sendDock [aria-pressed=true]{background:#e5f1ff;color:#075db0;border-color:#91bff0;font-weight:650}#sendAccount[hidden],#sendEmailWrap[hidden]{display:none!important}@media(max-width:480px){#sendDock{padding:8px;gap:5px}#sendDock .send-dock-switch{flex:1 1 100%}#sendDock .send-dock-switch .btn{flex:1}}
 .pipe-contact-tag{flex:0 0 auto;font-size:10px;font-style:normal;font-weight:500;white-space:nowrap;background:var(--bg,#f3f4f6);border:1px solid var(--line);border-radius:5px;padding:2px 4px;color:var(--muted)}
 .kcard .n1>span{min-width:0}.kcard .n1{flex-wrap:wrap}.pipe-contact-status{display:flex;gap:6px;justify-content:space-between;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-top:5px;padding-top:4px;border-top:1px solid var(--line)}td .pipe-contact-status{border:0;padding:0;margin-top:3px;white-space:nowrap}
+.product-picker .product-group{margin:8px 0}.product-picker .chips{display:flex;flex-wrap:wrap;gap:5px}.product-picker .chip[aria-pressed=true]{border-color:var(--primary);background:var(--primary-bg);color:var(--primary)}
 </style>
 </head>
 <body>
@@ -475,7 +476,7 @@ async function loadData(){
     if (!j.ok) throw new Error(j.error || 'load');
     DB = { channels: j.data.channels.map(normalize), deals: j.data.deals.map(normalize), budgets: {} };
     vaAnalysisDb = vaIndexAnalyses(j.data.videoAnalyses);
-    contactReady=Array.isArray(j.data.contacts)&&Array.isArray(j.data.contactLogs); DB.contacts=j.data.contacts||[]; DB.contactLogs=j.data.contactLogs||[];
+    contactReady=Array.isArray(j.data.contacts)&&Array.isArray(j.data.contactLogs); DB.contacts=j.data.contacts||[]; DB.contactLogs=j.data.contactLogs||[]; DB.productCatalog=j.data.productCatalog||PRODUCT_DEFAULTS;
     (j.data.budgets || []).forEach(b => DB.budgets[b.key] = toNum(b.amount) || 0);
   } else {
     const saved = ls.get('hub.db');
@@ -571,6 +572,15 @@ function inPeriodDeal(d, P = ui.period){
 }
 
 /* ---------- 제품명 ---------- */
+const PRODUCT_DEFAULTS={"피죤":[["섬유유연제","초고농축피죤 실내건조"],["섬유유연제","초고농축피죤 시그니처"],["섬유탈취제","스프레이피죤 오리지널"],["섬유탈취제","스프레이피죤 실내건조"],["방향제","디퓨저 오리지널"],["굿즈","굿즈"]],"액츠":[["세탁세제","퍼펙트"],["세탁세제","캡슐세제"],["굿즈","행운부적"]],"무때ZERO":[["주거세정제","욕실용"],["주거세정제","주방용"],["주거세정제","곰팡이용"],["주거세정제","락스세제"]],"퓨어":[["핸드워시","핸드솝"],["주방세제","뽀드득"]],"칼앤한스":[["립케어","보습립밤"],["립케어","선립밤"],["바디케어","바디워시"],["바디케어","바디로션"],["구강케어","치약"]]};
+const PRODUCT_ALIASES={"피죤":{"초고농축피죤·굿즈":"초고농축피죤 실내건조 + 굿즈","초고농축피죤 시그니처 1L 3종":"초고농축피죤 시그니처","디퓨저":"디퓨저 오리지널","초고농축피죤 실내건조":"초고농축피죤 실내건조"},"액츠":{"퍼펙트 3종":"퍼펙트","캡슐세제·행운부적":"캡슐세제 + 행운부적"},"무때ZERO":{"무때ZERO 욕실용":"욕실용","무때ZERO 주방용":"주방용"},"칼앤한스":{"립밤 2종":"보습립밤 + 선립밤","바디워시·바디로션":"바디워시 + 바디로션"}};
+function canonicalProduct(b,p){const v=String(p||'').trim().replace(/\s+/g,' ');return PRODUCT_ALIASES[b]?.[v]||v;}
+function productCatalog(b){return (DB.productCatalog||PRODUCT_DEFAULTS)[b]||[];}
+function repeatInfo(d){const past=DB.deals.filter(x=>x.id!==d.id&&x.channelId===d.channelId&&isSpend(x));const same=past.filter(x=>x.brand===d.brand);return same.length?'재협찬 '+same.length+'회':past.length?'타 브랜드 협찬 '+past.length+'회':'신규';}
+function productPicker(input,brandFn,manage=false){const host=document.createElement('div');host.className='product-picker';input.hidden=true;input.removeAttribute('list');input.after(host);let selected=new Set();let opened=false;const reset=()=>{selected=new Set(canonicalProduct(brandFn(),input.value).split(/\s*\+\s*/).filter(Boolean));draw();};const sync=()=>{const rows=productCatalog(brandFn()), names=rows.map(x=>x[1]);input.value=[...names.filter(x=>selected.has(x)),...[...selected].filter(x=>!names.includes(x))].join(' + ');input.dispatchEvent(new Event('input',{bubbles:true}));};function draw(){const b=brandFn(), rows=productCatalog(b), names=rows.map(x=>x[1]);host.innerHTML=(!b?'<p class="muted">브랜드를 먼저 선택하세요.</p>':`<div class="row" style="justify-content:space-between"><small class="muted">복수 선택 가능</small>${manage?'<button type="button" class="btn sm" data-pmanage>제품 추가·관리</button>':''}</div>${[...new Set(rows.map(x=>x[0]))].map(g=>`<div class="product-group"><small class="muted">${esc(g)}</small><div class="chips">${rows.filter(x=>x[0]===g).map(x=>`<button type="button" class="chip" data-pick="${esc(x[1])}" aria-pressed="${selected.has(x[1])}">${selected.has(x[1])?'✓ ':''}${esc(x[1])}</button>`).join('')}</div></div>`).join('')}${[...selected].filter(x=>!names.includes(x)).map(x=>`<button type="button" class="chip" data-pick="${esc(x)}" aria-pressed="true">기존: ${esc(x)} ×</button>`).join('')}<div class="muted" style="margin-top:6px">${esc(input.value||'제품을 선택하세요')}</div>${opened&&manage?`<div class="wf-block"><p class="muted">삭제는 선택 목록에서만 제거됩니다.</p>${rows.map(x=>`<div class="row" style="justify-content:space-between"><span>${esc(x[1])}</span><button type="button" class="btn sm" data-premove="${esc(x[1])}">삭제</button></div>`).join('')}<div class="fields"><div class="field"><label>제품군</label><input data-pgroup list="product-groups"><datalist id="product-groups">${[...new Set(rows.map(x=>x[0]).concat('굿즈'))].map(g=>`<option value="${esc(g)}">`).join('')}</datalist></div><div class="field"><label>새 제품명</label><input data-pname></div></div><button type="button" class="btn sm" data-padd>추가 및 선택</button></div>`:''}`);}
+async function change(op,name,group){const b=brandFn();if(!b)return;try{await withBusy('제품 목록 저장 중…',null,async()=>{if(live()){const r=await api('productCatalog',{brand:b,op,name,group});DB.productCatalog=r.catalog;}else{DB.productCatalog=DB.productCatalog||JSON.parse(JSON.stringify(PRODUCT_DEFAULTS));const a=DB.productCatalog[b];if(op==='add'){if(a.some(x=>x[1]===name))throw Error('이미 등록된 제품입니다');a.push([group,name]);a.sort((x,y)=>(x[0]==='굿즈')-(y[0]==='굿즈'));}else DB.productCatalog[b]=a.filter(x=>x[1]!==name);persistLocal();}if(op==='add')selected.add(name);else selected.delete(name);sync();draw();});}catch(e){toast(e.message,true);}}
+host.onclick=e=>{const t=e.target.closest('button');if(!t)return;if(t.hasAttribute('data-pick')){const n=t.dataset.pick;selected.has(n)?selected.delete(n):selected.add(n);sync();draw();}else if(t.hasAttribute('data-pmanage')){opened=!opened;draw();}else if(t.hasAttribute('data-premove')){if(confirm('신규 선택 목록에서만 삭제할까요? 기존 협찬은 유지됩니다.'))change('remove',t.dataset.premove);}else if(t.hasAttribute('data-padd')){const n=host.querySelector('[data-pname]').value.trim(),g=host.querySelector('[data-pgroup]').value.trim();if(!n||!g||n.includes('+')||/^[=\-@]/.test(n))return toast('제품군과 개별 제품명을 확인하세요',true);change('add',n,g);}};reset();return {reset,clear(){input.value='';opened=false;reset();}};}
+
 function productsOf(brand){ const c = {}; DB.deals.forEach(d => { if (d.brand === brand && d.product) c[d.product] = (c[d.product] || 0) + 1; }); return Object.keys(c).sort((a, b) => c[b] - c[a]); }
 const BRAND_WORDS = ['피죤','액츠','무때zero','무때','퓨어','칼앤한스'];
 function normProd(s){ let x = String(s || '').toLowerCase().replace(/\s+/g, '').replace(/[^0-9a-z가-힣]/g, ''); BRAND_WORDS.forEach(w => { x = x.split(w).join(''); }); return x; }
@@ -713,10 +723,10 @@ function prodShort(d){
 const brandProd = d => { const p = prodShort(d); return `<span class="brand"><i class="dot" style="background:${brandColor(d.brand)}"></i>${esc(d.brand)}${p ? `<span class="muted"> · ${esc(p)}</span>` : ''}</span>`; };
 function dealCard(d){
   const c = chOf(d);
-  const right = d.stage === '업로드' ? '조회 '+big(d.views)+' · CPV '+cpvTxt(dcpv(d)) : d.stage === '계약' ? won(totalCost(d))+' · '+(effMonth(d)||'월 미입력') : d.stage === '보류' ? esc(d.reason || '사유 미입력') : (d.expected || chAvg(c) ? '예상 ' + big(d.expected || chAvg(c)) : '예상 미입력');
+  const right = d.stage === '업로드' ? '조회 '+big(d.views)+' · CPV '+cpvTxt(dcpv(d))+' · '+won(totalCost(d)) : d.stage === '계약' ? won(totalCost(d))+' · '+(effMonth(d)||'월 미입력') : d.stage === '보류' ? esc(d.reason || '사유 미입력') : (d.expected || chAvg(c) ? '예상 ' + big(d.expected || chAvg(c)) : '예상 미입력');
   const lt = isLateUp(d) ? `<i class="flag">${mLabel(upMonth(d))} 업로드</i>` : isLate(d) ? '<i class="flag late">지연</i>' : '';
-  return `<div class="kcard" role="button" tabindex="0" draggable="true" data-deal="${esc(d.id)}"><div class="n1"><span>${esc(c.name)}</span>${contactBadge(d)}${lt}${d.flag ? '<i class="flag">확인</i>' : ''}</div>
-    <div class="brandline">${brandProd(d)}</div><div class="step-metric">${esc(right)}</div><div class="meta"><span>${esc(d.owner)}</span><span class="num">${c.followers ? '팔로워 ' + big(c.followers) : ''}</span></div>${contactStatusHtml(d)}</div>`;
+  return `<div class="kcard" role="button" tabindex="0" draggable="true" data-deal="${esc(d.id)}"><div class="n1"><span>${esc(c.name)}</span>${d.stage!=='후보'?contactBadge(d):''}${lt}${d.flag ? '<i class="flag">확인</i>' : ''}</div>
+    <div class="brandline">${brandProd(d)}</div>${d.stage!=='후보'?`<small class="muted">${esc(repeatInfo(d))}</small>`:''}<div class="step-metric">${esc(right)}</div><div class="meta"><span>${esc(d.owner)}</span><span class="num">${d.stage==='후보'?(c.followers?'팔로워 '+big(c.followers):''):esc(effMonth(d)||'')}</span></div>${contactStatusHtml(d)}</div>`;
 }
 function pipeDeals(){ return DB.deals.filter(d => inBrand(d) && matchQ(d) && inOwner(d) && matchPipeContact(d) && (ui.q || inPeriodDeal(d))).sort((a, b) => String(b.updatedAt || b.createdAt || '').localeCompare(String(a.updatedAt || a.createdAt || '')) || String(b.id).localeCompare(String(a.id))); }
 function viewPipeline(){
@@ -1066,8 +1076,8 @@ function openDeal(id, presetStage){
     <div class="sec"><h4>협찬</h4><div class="fields">
       <div class="field"><label for="f-brand">브랜드</label><select id="f-brand" name="brand">${CONFIG.BRANDS.map(b => `<option ${b.name === d.brand ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select></div>
       <div class="field"><label for="f-owner">담당자</label><select id="f-owner" name="owner">${owners().map(o => `<option ${o === d.owner ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></div>
-      <div class="field full need-prod"><label for="f-product">제품 <span class="muted" style="font-size:11px">· 계약부터 필수, 입력하면 기존 제품명이 떠요</span></label><input id="f-product" name="product" list="dl-product" autocomplete="off" value="${esc(d.product || '')}">${dl('dl-product', d.brand)}</div>
-      ${nf('cost', '계약금 (원)', d.cost, 'need-cost')}${f('contractDate', '계약일', d.contractDate, 'date')}<div class="field need-plan"><label for="f-planMonth">집행 월 <span class="muted" style="font-size:11px">· 계약부터 필수</span></label><input id="f-planMonth" name="planMonth" type="month" placeholder="2026-12" value="${esc(pmVal(d.planMonth) || (isSpend(d) ? autoPlan(d) || '' : ''))}"></div><div class="field" style="align-self:end"><p class="muted" style="font-size:11.5px;margin:0 0 6px;line-height:1.5">파이프라인·예산·성과가 이 달로 잡혀요. 업로드가 늦어져도 바뀌지 않아요.</p></div>${nf('secondUse', '2차 활용비 (원)', d.secondUse)}${nf('incentive', '인센티브 (원)', d.incentive)}
+      <div class="field full need-prod"><label for="f-product">제품 <span class="muted" style="font-size:11px">· 필수 · 복수 선택</span></label><input id="f-product" name="product" list="dl-product" autocomplete="off" value="${esc(d.product || '')}">${dl('dl-product', d.brand)}</div>
+      ${nf('cost', '계약금 (원)', d.cost, 'need-cost')}${f('contractDate', '계약일', d.contractDate, 'date')}<div class="field need-plan"><label for="f-planMonth">집행 월 <span class="muted" style="font-size:11px">· 컨택부터 필수</span></label><input id="f-planMonth" name="planMonth" type="month" placeholder="2026-12" value="${esc(pmVal(d.planMonth) || (isSpend(d) ? autoPlan(d) || '' : ''))}"></div><div class="field" style="align-self:end"><p class="muted" style="font-size:11.5px;margin:0 0 6px;line-height:1.5">파이프라인·예산·성과가 이 달로 잡혀요. 업로드가 늦어져도 바뀌지 않아요.</p></div>${nf('secondUse', '2차 활용비 (원)', d.secondUse)}${nf('incentive', '인센티브 (원)', d.incentive)}
       <div class="field full"><div class="calc" style="margin:0"><span class="muted" style="white-space:nowrap">총 비용 · 예산 반영</span><b class="num" id="totalOut" style="text-align:right"></b></div></div>
       <div class="field full" id="budgetHint"></div>
       <div class="field full"><label for="f-reason">선정 사유</label><input id="f-reason" name="reason" value="${esc(d.reason || '')}"></div>
@@ -1080,14 +1090,14 @@ function openDeal(id, presetStage){
     <div class="sec"><h4>채널 정보 · 선정 근거</h4><div class="fields">
       ${f('c_url', '계정 URL', c.url, 'url', 'full')}${nf('c_followers', '팔로워', c.followers)}
       <div class="field"><label for="f-c_type">콘텐츠 유형</label><select id="f-c_type" name="c_type"><option value=""></option>${CONFIG.TYPES.map(t => `<option ${t === c.type ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
-      ${nf('c_v1', '최근 조회수 1', c.v1)}${nf('c_v2', '최근 조회수 2', c.v2)}${nf('c_v3', '최근 조회수 3', c.v3)}${nf('expected', '예상 조회수', d.expected ?? chAvg(c))}
+      ${nf('c_v1', '최근 조회수 1', c.v1)}${nf('c_v2', '최근 조회수 2', c.v2)}${nf('c_v3', '최근 조회수 3', c.v3)}${nf('expected', '예상 조회수', d.expected ?? '')}
     </div><p class="muted" style="font-size:12px;margin:6px 0 0">예상 조회수는 선정 시점 평균으로 고정돼, 나중에 실제 조회수와 비교돼요.</p></div>
   </form>
   <div class="dr-f"><button class="btn ghost danger sm" data-act="delete">삭제</button><span class="muted" style="font-size:12px">${d.updatedBy ? esc(d.updatedBy) + ' 수정' : ''}</span><button class="btn sm" data-act="work">전체 문안·도구</button><button class="btn primary" data-act="saveDeal">저장</button></div>`;
   showDrawer();
   const form = $('#dealForm');
   wfArrange(form,d,c);
-  mountContactPanel(form,c,d.id);
+  const picker=productPicker(form.product,()=>form.brand.value); form.brand.addEventListener('change',()=>picker.clear());
   const upd = () => {
     const base = toNum(form.cost.value), su = toNum(form.secondUse.value), inc = toNum(form.incentive.value), views = toNum(form.views.value);
     const cost = (base == null && su == null && inc == null) ? null : (base || 0) + (su || 0) + (inc || 0);
@@ -1103,7 +1113,7 @@ function openDeal(id, presetStage){
   };
   form.oninput = upd; upd();
   // 집행 월을 직접 고치기 전까지는 계약일을 따라감. 저장된 집행 월이 계약 월과 다르면(이월 등) 직접 정한 값으로 보고 유지
-  let planTouched = !!pmVal(d.planMonth) && pmVal(d.planMonth) !== pmVal(d.contractDate);
+  let planTouched = !!pmVal(d.planMonth);
   form.planMonth.addEventListener('input', () => { planTouched = true; });
   form.contractDate.addEventListener('change', () => { const m = pmVal(form.contractDate.value);
     if (m && !planTouched && (form.planMonth.value || isSpendStage(ui.drawer.stage))) { form.planMonth.value = m; upd(); } });
@@ -1115,9 +1125,9 @@ const isSpendStage = s => s === '계약' || s === '업로드';
 function stageMsg(s){
   const el = $('#stageMsg'); if (!el) return;
   wfStage(s);
-  const pmIn = $('#f-planMonth'); if (pmIn && isSpendStage(s) && !pmIn.value) pmIn.value = pmVal($('#f-contractDate') && $('#f-contractDate').value) || thisMonth();
-  el.innerHTML = s === '계약' ? '<div class="notice orange">계약으로 옮기려면 제품, 계약금, 계약일, 집행 월을 입력하고 저장하세요.</div>' : s === '업로드' ? '<div class="notice orange">업로드로 옮기려면 제품, 업로드 URL, 업로드일을 입력하고 저장하세요.</div>' : '';
-  const first = s === '계약' ? $('#f-cost') : s === '업로드' ? $('#f-uploadUrl') : null;
+  const pmIn = $('#f-planMonth'); if (pmIn && ['컨택','협의','계약','업로드'].includes(s) && !pmIn.value) pmIn.value = pmVal($('#f-contractDate') && $('#f-contractDate').value) || thisMonth();
+  const old=DB.deals.find(x=>x.id===ui.drawer?.id);el.innerHTML = s===old?.stage?'':s === '계약' ? '<div class="notice orange">계약으로 옮기려면 제품, 계약금, 계약일, 집행 월을 입력하고 저장하세요.</div>' : s === '업로드' ? '<div class="notice orange">업로드로 옮기려면 제품, 업로드 URL, 업로드일을 입력하고 저장하세요.</div>' : '';
+  const first = s === '컨택' ? $('#f-planMonth') : s === '계약' ? $('#f-cost') : s === '업로드' ? $('#f-uploadUrl') : null;
   if (first) setTimeout(() => first.focus(), 220);
 }
 async function saveDealForm(){
@@ -1128,18 +1138,18 @@ async function saveDealForm(){
   if ((st === '계약' || st === '업로드') && toNum(v.cost) == null) miss.push('cost');
   if ((st === '계약' || st === '업로드') && !v.contractDate && !d.flag) { if (st === '계약') miss.push('contractDate'); }
   if (st === '업로드'){ if (!v.uploadUrl) miss.push('uploadUrl'); if (!v.uploadDate) miss.push('uploadDate'); }
-  if ((st === '계약' || st === '업로드') && st !== d.stage && !String(v.product || '').trim()) miss.push('product');
-  if ((st === '계약' || st === '업로드') && !pmVal(v.planMonth)) miss.push('planMonth');
-  if (miss.length){ miss.forEach(k => { const el = $('#f-' + k); el && el.closest('.field').classList.add('err'); }); $('#f-' + miss[0]).focus(); toast(st + ' 단계에 필요한 항목을 입력하세요', true); return; }
+  if (!String(v.product || '').trim()) miss.push('product');
+  if (['컨택','협의','계약','업로드'].includes(st) && !pmVal(v.planMonth)) miss.push('planMonth');
+  if (miss.length){ miss.forEach(k => { const el = $('#f-' + k); el && el.closest('.field').classList.add('err'); }); const target=$('#f-'+miss[0]);if(target){const fold=target.closest('details');if(fold)fold.open=true;(target.hidden?target.parentElement.querySelector('button'):target)?.focus();} toast(st + ' 단계에 필요한 항목을 입력하세요', true); return; }
   const c = Object.assign({}, chOf(d));
-  const product = String(v.product || '').trim() === String(d.product || '') ? (d.product || null) : resolveProduct(v.brand, v.product);
+  const product = String(v.product||'').trim() || null;
   const nd = Object.assign({}, d, { product, stage: st, brand: v.brand, owner: v.owner, cost: toNum(v.cost), secondUse: toNum(v.secondUse), incentive: toNum(v.incentive), contractDate: v.contractDate || null, reason: v.reason || null, note: v.note || null, uploadUrl: v.uploadUrl || null, uploadDate: v.uploadDate || null, views: toNum(v.views), expected: toNum(v.expected) });
   nd.planMonth = pmVal(v.planMonth) || null;
-  if (!isSpendStage(st) && !isSpend(d) && !pmVal(d.planMonth)) nd.planMonth = null;
+  if (['계약','업로드','보류'].includes(st) && !v.reason && st==='보류') nd.reason=d.reason||null;
   if (nd.flag === '비용 미입력' && nd.cost != null) nd.flag = null;
-  const nc = Object.assign(c, { url: v.c_url || null, handle: c.handle || handleOf(v.c_url), followers: toNum(v.c_followers), type: v.c_type || null, v1: toNum(v.c_v1), v2: toNum(v.c_v2), v3: toNum(v.c_v3) });
+  const nc = Object.assign({},c, { url: v.c_url || null, handle: c.handle || handleOf(v.c_url), followers: toNum(v.c_followers), type: v.c_type || null, v1: toNum(v.c_v1), v2: toNum(v.c_v2), v3: toNum(v.c_v3) });
   const btn = document.querySelector('[data-act="saveDeal"]'); const end=startBusy('저장 중…',btn); if(!end)return;
-  try { if (c.id) await saveRec('channels', nc); await saveRec('deals', nd); closeDrawer(); toast('저장했어요'); render(); }
+  try { if (c.id && ['url','handle','followers','type','v1','v2','v3'].some(k=>(c[k]??null)!==(nc[k]??null))) await saveRec('channels', nc); await saveRec('deals', nd); closeDrawer(); if(ui.view==='pipeline'&&ui.period&&!inPeriodDeal(nd)){ui.period=effMonth(nd)||ui.period;toast('저장했어요 · '+periodLabel());}else toast('저장했어요'); render(); }
   catch(e){} finally{end();}
 }
 
@@ -1171,30 +1181,31 @@ function openNew(chId){
     <div class="fields" style="margin-top:12px">
       <div class="field"><label for="n-owner">담당자</label><select id="n-owner" name="owner">${owners().map(o => `<option ${o === me.name ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></div>
       <div class="field"><label for="n-stage">단계</label><select id="n-stage" name="stage">${['후보','컨택','협의'].map(s => `<option>${s}</option>`).join('')}</select></div>
-      <div class="field full"><label for="n-product">제품 <span class="muted" style="font-size:11px">· 선택, 입력하면 기존 제품명이 떠요</span></label><input id="n-product" name="product" list="dl-nproduct" autocomplete="off"><span id="n-dlwrap">${dl('dl-nproduct', ui.brand === '전체' ? '' : ui.brand)}</span></div>
-      <div class="field full"><label for="n-reason">선정 사유</label><input id="n-reason" name="reason"></div><div class="field full workflow-actions"><b>협업 제안</b><p class="muted">제품과 선정 사유를 입력한 후 맞춤 문안을 작성하세요.</p><div class="row"><button type="button" class="btn" data-act="workMail">메일 작성</button><button type="button" class="btn" data-act="workDM">DM 작성</button></div></div>
+      <div class="field full"><label for="n-product">제품 <span class="muted" style="font-size:11px">· 필수 · 복수 선택</span></label><input id="n-product" name="product" list="dl-nproduct" autocomplete="off"><span id="n-dlwrap">${dl('dl-nproduct', ui.brand === '전체' ? '' : ui.brand)}</span></div>
+      <div class="field full" id="n-plan"><label for="n-planMonth">집행 예정 월</label><input type="month" id="n-planMonth" name="planMonth" value="${thisMonth()}"></div><div class="field full"><label for="n-reason">선정 사유</label><input id="n-reason" name="reason"></div><div class="field full workflow-actions"><b>협업 제안</b><p class="muted">제품과 선정 사유를 입력한 후 맞춤 문안을 작성하세요.</p><div class="row"><button type="button" class="btn" data-act="workMail">메일 작성</button><button type="button" class="btn" data-act="workDM">DM 작성</button></div></div>
     </div>
     <p class="hint bad" id="n-err" style="color:var(--red);margin:10px 0 0"></p>
   </div><div class="mf"><button type="button" class="btn" data-act="mclose">취소</button><button type="button" class="btn" data-act="work">업무 도구</button><button class="btn primary" type="submit" id="n-submit">등록</button></div></form>`;
   let brand = ui.brand === '전체' ? null : ui.brand, match = null, dupOk = false;
   const resetDup = () => { dupOk = false; const s = $('#n-submit'); if (s) s.textContent = '등록'; const er = $('#n-err'); if (er) { er.innerHTML = ''; er.className = 'hint bad'; er.style.color = 'var(--red)'; } };
   const form = $('#newForm');
+  const picker=productPicker(form.product,()=>brand,true); const newStage=()=>{const show=form.stage.value!=='후보';$('#n-plan').hidden=!show;form.reason.closest('.field').hidden=!show;form.querySelector('.workflow-actions').hidden=!show;};form.stage.onchange=newStage;newStage();
   const check = () => {
-    const q = form.q.value.trim(), h = handleOf(q), nn = normName(q);
-    match = q ? DB.channels.find(c => (h && c.handle === h) || (nn && normName(c.name) === nn) || (h && normName(c.name) === h)) : null;
+    const q = form.q.value.trim(), h = handleOf(q)||(/^[A-Za-z0-9._]{1,30}$/.test(q.replace(/^@/,''))?q.replace(/^@/,'').toLowerCase():null), nn = normName(q);
+    match = q ? DB.channels.find(c => (h && String(c.handle||handleOf(c.url)||'').toLowerCase() === h) || (nn && normName(c.name) === nn) || (h && normName(c.name) === h)) : null;
     const box = $('#n-match');
     if (match){
       const ds = DB.deals.filter(d => d.channelId === match.id);
-      box.innerHTML = `<div class="match"><b style="font-weight:510">이미 등록된 채널: ${esc(match.name)}</b>${ds.map(d => `<div class="mrow">${brandTag(d.brand)}<span class="muted">${esc(d.stage)} · ${esc(d.owner)}</span></div>`).join('')}<div class="muted" style="font-size:12px;margin-top:4px">이 채널 아래에 새 협찬 건으로 추가돼요.</div></div>`;
+      box.innerHTML = `<div class="match"><b style="font-weight:510">이미 등록된 채널: ${esc(match.name)}</b><div class="muted">팔로워 ${big(match.followers)} · 최근 평균 ${big(chAvg(match))} · ${esc(match.type||'—')}</div>${ds.map(d => `<div class="mrow">${brandTag(d.brand)}<span class="muted">${esc(d.stage)} · ${esc(d.owner)}</span></div>`).join('')}<div class="muted" style="font-size:12px;margin-top:4px">이 채널 아래에 새 협찬 건으로 추가돼요.</div></div>`;
       $('#n-newch').hidden = true;
     } else { box.innerHTML = ''; $('#n-newch').hidden = false; if (!h && q && !form.name.value) {} if (h && !form.name.dataset.touched) form.name.value = h; else if (!h && !form.name.dataset.touched && !/^https?:/i.test(q)) form.name.value = q; }
   };
   form.name.oninput = () => form.name.dataset.touched = '1';
   form.q.oninput = () => { resetDup(); check(); }; check();
-  $('#n-brand').onclick = e => { const b = e.target.closest('[data-nb]'); if (!b) return; brand = b.dataset.nb; resetDup(); $('#n-dlwrap').innerHTML = dl('dl-nproduct', brand); $('#n-brand').querySelectorAll('[data-nb]').forEach(x => x.setAttribute('aria-pressed', x === b)); };
+  $('#n-brand').onclick = e => { const b = e.target.closest('[data-nb]'); if (!b) return; brand = b.dataset.nb; resetDup(); picker.clear(); $('#n-brand').querySelectorAll('[data-nb]').forEach(x => x.setAttribute('aria-pressed', x === b)); };
   form.onsubmit = async e => {
     e.preventDefault(); const err = $('#n-err'); err.textContent = ''; err.className = 'hint bad'; err.style.color = 'var(--red)';
-    if (!brand) return err.textContent = '브랜드를 고르세요.';
+    if (!brand) return err.textContent = '브랜드를 고르세요.'; if(!form.product.value.trim())return err.textContent='제품을 하나 이상 선택하세요.';if(form.stage.value!=='후보'&&!pmVal(form.planMonth.value))return err.textContent='집행 예정 월을 선택하세요.';
     let ch = match; let end=null;
     try {
     if (ch){ if (!dupOk){
@@ -1216,7 +1227,7 @@ function openNew(chId){
       try { await saveRec('channels', ch); match=ch; dupOk=true; } catch(e2){ return; }
     }
     if(!end){end=startBusy('등록 중…',$('#n-submit'));if(!end)return;}
-    const d = { id: uid('d_'), channelId: ch.id, brand, product: resolveProduct(brand, form.product.value), owner: form.owner.value, stage: form.stage.value, reason: form.reason.value.trim() || null, note: null, expected: chAvg(ch), cost: null, contractDate: null, uploadUrl: null, uploadDate: null, views: null, flag: null, createdAt: today() };
+    const d = { id: uid('d_'), channelId: ch.id, brand, product: form.product.value, planMonth:form.stage.value==='후보'?null:pmVal(form.planMonth.value), owner: form.owner.value, stage: form.stage.value, reason: form.reason.value.trim() || null, note: null, expected: chAvg(ch), cost: null, contractDate: null, uploadUrl: null, uploadDate: null, views: null, flag: null, createdAt: today() };
     try { await saveRec('deals', d); } catch(e2){ return; }
     closeModal(); closeDrawer(); toast(`${ch.name} · ${brand} 등록했어요`); if (ui.view !== 'pipeline') ui.view = 'pipeline'; render();
     } finally {if(end)end();}
@@ -1466,6 +1477,7 @@ function bindBoard(){
       e.preventDefault(); col.classList.remove('drop');
       const id = dragId || e.dataTransfer.getData('text/plain'), s = col.dataset.stage, d = DB.deals.find(x => x.id === id);
       if (!d || d.stage === s) return;
+      if(s!=='후보')return openDeal(id,s);
       const needCost = (s === '계약' || s === '업로드') && (d.cost == null || !d.product), needUp = s === '업로드' && (!d.uploadUrl || !d.uploadDate), needDate = (s === '계약' && !d.contractDate) || (isSpendStage(s) && !planOf(d));
       if (needCost || needUp || needDate) return openDeal(id, s);
       try { await withBusy('단계 변경 중…',null,()=>saveRec('deals', Object.assign({}, d, { stage: s, planMonth: (isSpendStage(s) || isSpend(d)) ? planOf(d) : (d.planMonth || null) }))); toast(`${chOf(d).name} → ${s}`); render(); } catch(_){}
@@ -1517,6 +1529,7 @@ document.addEventListener('click', async e => {
     case 'vafilter': ui.vaFilter=ds.vf;vaState.selected=null;render();break;
     case 'chvideo': {const prev=ui.drawer?.id;openPerfVideo(ds.pvId);if(prev){const h=$('#drawer .dr-h .row');if(h)h.insertAdjacentHTML('afterbegin',`<button class="btn ghost sm" data-channel="${esc(prev)}">‹ 채널 이력</button>`);}break;}
     case 'work': openWork(); break;
+    case 'workAuto': openWork('mail'); break;
     case 'workMail': openWork('mail','메일'); break;
     case 'workDM': openWork('mail','DM'); break;
     case 'workNego': openWork('nego'); break;
@@ -1581,7 +1594,7 @@ function workReport(){const ds=DB.deals.filter(d=>inBrand(d)&&inOwner(d)&&inPeri
 function workClose(){const x=$('#workLayer');if(x)x.remove();workContext=null;}
 function openWork(mode='mail',medium='메일'){
  const d=workRead();if(!d&&!['report','issues'].includes(mode))return toast('협찬 정보를 먼저 열어 주세요',true);
- workClose();workContext=d;const pref=findContact(d?.channel?.id)?.method;wfMedium=arguments.length>=2?medium:pref==='DM'?'DM':'메일';const layer=document.createElement('div');layer.id='workLayer';layer.className='modal';layer.style.zIndex='35';document.body.append(layer);
+ workClose();workContext=d;const pref=(d?.id?pipeContact(d).method:null)||findContact(d?.channel?.id)?.method;wfMedium=arguments.length>=2?medium:pref==='DM'?'DM':'메일';const layer=document.createElement('div');layer.id='workLayer';layer.className='modal';layer.style.zIndex='35';document.body.append(layer);
  const modes=d?[['mail','메일·DM'],['reason','선정 사유'],['cost','비용 시뮬레이션'],['nego','비용 협의']]:[['report','보고 문안'],['issues','데이터 점검']];
  layer.innerHTML=`<div class="mbox" style="width:min(680px,100%)"><div class="mh row" style="display:flex;justify-content:space-between;align-items:center">업무 도구 <button class="btn ghost sm" id="workClose">닫기</button></div><div class="mb"><div class="chips" id="workTabs">${modes.map(([k,l])=>`<button class="chip" data-wmode="${k}" aria-pressed="${k===mode}">${l}</button>`).join('')}</div><div id="workBody" style="margin-top:14px"></div></div></div>`;
  $('#workClose').onclick=workClose;layer.addEventListener('click',e=>{if(e.target===layer)workClose();});$('#workTabs').onclick=e=>{const b=e.target.closest('[data-wmode]');if(b)workPane(b.dataset.wmode);};workPane(mode);
@@ -1602,8 +1615,32 @@ async function workCopy(el){try{await navigator.clipboard.writeText(el.value);to
 
 let wfMedium='메일';
 function wfHistory(all){return `<div class="wf-history">${all.length?all.map(d=>{const c=chOf(d),u=safeUrl(d.uploadUrl),a=safeUrl(c.url);return `<article><div class="row">${brandTag(d.brand)}<span class="muted">${esc(effMonth(d)||'—')} · ${esc(d.stage)}</span></div><div class="product-name">${esc(d.product||'제품 미지정')}</div><small class="muted">${esc(d.owner||'—')}</small><div class="metrics"><div><small>계약금</small><b>${won(d.cost)}</b></div><div><small>조회수</small><b>${big(d.views)}</b></div><div><small>CPV</small><b>${cpvTxt(dcpv(d))}</b></div></div><div class="row">${u?`<a data-ext href="${esc(u)}" target="_blank" rel="noopener noreferrer">영상 보기 ↗</a>`:'<span class="muted">영상 없음</span>'}${a?`<a data-ext href="${esc(a)}" target="_blank" rel="noopener noreferrer">계정 ↗</a>`:''}<button type="button" class="btn sm" data-deal="${esc(d.id)}">협찬 상세</button></div></article>`}).join(''):'<p class="muted">협찬 이력이 없습니다.</p>'}</div>`;}
-function wfArrange(form,d,c){const secs=[...form.querySelectorAll(':scope > .sec')], basic=secs[1], upload=secs[2], channel=secs[3], fields=basic.querySelector('.fields'); const reason=$('#f-reason').closest('.field'), note=$('#f-note').closest('.field');const reasonArea=document.createElement('div');reasonArea.className='field full';reasonArea.innerHTML='<button type="button" class="btn sm" data-act="workReason">선정 사유 문안 작성</button>';const firstCost=$('#f-cost').closest('.field');fields.insertBefore(reason,firstCost);fields.insertBefore(reasonArea,firstCost);fields.insertBefore(note,firstCost);const costs=document.createElement('details');costs.className='wf-fold';costs.id='wfCosts';costs.innerHTML='<summary>계약금 · 계약일 · 집행 월</summary><div class="fields" style="margin-top:10px"></div>';let node=firstCost;while(node){const next=node.nextElementSibling;costs.lastElementChild.append(node);node=next;}const actions=document.createElement('div');actions.id='wfActions';actions.className='workflow-actions';basic.after(actions,costs);const wrap=document.createElement('details');wrap.className='wf-fold';wrap.id='wfUpload';wrap.innerHTML='<summary>업로드 및 성과 정보</summary>';upload.before(wrap);wrap.append(upload);const chwrap=document.createElement('details');chwrap.className='wf-fold';chwrap.innerHTML='<summary>채널 정보 · 조회수 수정</summary>';basic.before(chwrap);chwrap.append(channel);const info=document.createElement('div');info.className='stat-row';info.innerHTML=`<div><b>${big(c.followers)}</b><span>팔로워</span></div><div><b>${big(chAvg(c))}</b><span>최근 평균 조회수</span></div><div><b>${esc(c.type||'—')}</b><span>콘텐츠 유형</span></div>`;chwrap.before(info);const active=DB.deals.filter(x=>x.id!==d.id&&x.channelId===d.channelId&&['후보','컨택','협의','계약'].includes(x.stage));if(active.length){const warn=document.createElement('div');warn.className='notice orange';warn.textContent='동일 채널 진행 중: '+active.map(x=>`${x.brand} · ${x.owner} · ${x.stage}`).join(' / ');info.after(warn);}const history=document.createElement('details');history.className='wf-fold';const past=workHistory({...d,channel:c});history.innerHTML=`<summary>과거 협찬 이력 ${past.length}건</summary>${wfHistory(past)}`;chwrap.after(history);}
-function wfStage(s){const a=$('#wfActions');if(!a)return;$('#wfCosts').open=['계약','업로드'].includes(s);$('#wfUpload').open=s==='업로드';const map={'후보':['협업 제안','선정 사유와 제품을 먼저 입력하세요.','협업 제안'],'컨택':['협업 제안','비용 문의 및 미회신 확인 문안을 작성하세요.','협업 제안'],'협의':['비용 및 조건 협의','회신 금액을 검토하고 수락 또는 비용 조정을 선택하세요.','조건 확인'],'계약':['협업 확정 및 제품 발송','개인·사업자 계약 구글폼을 포함한 안내를 작성하세요.','협업 확정'],'업로드':['성과 확인','감사 및 인사이트 요청, PA 광고 문의 문안을 작성하세요.','인사이트 요청'],'보류':['협업 보류','정중한 보류 안내를 작성하세요.','보류 안내']};const [title,desc,label]=map[s]||map['후보'];a.innerHTML=`<b>${title}</b><p class="muted">${desc}</p><div class="row">${s==='협의'?'<button type="button" class="btn primary" data-act="workNego">비용 협의 · 네고</button>':''}<button type="button" class="btn" data-act="workMail">${label} 메일</button><button type="button" class="btn" data-act="workDM">${label} DM</button>${s==='협의'?'<button type="button" class="btn" data-act="workCost">예상 CPV 검토</button>':''}</div>`;}
+function wfArrange(form,d,c){
+ const secs=[...form.querySelectorAll(':scope > .sec')],basic=secs[1],upload=secs[2],channel=secs[3],fields=basic.querySelector('.fields');
+ const cost=document.createElement('div');cost.id='wfCosts';cost.className='sec';cost.innerHTML='<h4>계약 및 비용</h4><div class="fields"></div>';const cf=cost.lastElementChild;
+ for(const k of ['cost','contractDate','secondUse','incentive'])cf.append($('#f-'+k).closest('.field'));cf.append($('#totalOut').closest('.field'),$('#budgetHint'));
+ const plan=$('#f-planMonth').closest('.field');const hint=plan.nextElementSibling;if(hint&&!hint.querySelector('input,textarea,select'))hint.remove();
+ const actions=document.createElement('div');actions.id='wfActions';actions.className='workflow-actions';
+ const contact=document.createElement('div');contact.id='wfContact';form.append(contact);mountContactPanel(contact,c,d.id);
+ const history=document.createElement('details');history.className='wf-fold';const past=workHistory({...d,channel:c});history.innerHTML=`<summary>과거 협찬 이력 ${past.length}건 · ${esc(repeatInfo(d))}</summary>${wfHistory(past)}`;
+ const previous=document.createElement('details');previous.id='wfPrevious';previous.className='wf-fold';previous.innerHTML='<summary>기존 등록 정보 확인 및 수정</summary>';
+ const summary=document.createElement('div');summary.id='wfSummary';summary.className='wf-block';
+ upload.id='wfUpload';channel.id='wfChannel';basic.id='wfBasic';form.append(summary,basic,upload,cost,channel,contact,actions,history,previous);form._layout={d,c,basic,fields,upload,channel,cost,actions,contact,history,previous,summary};
+}
+function wfStage(s){const form=$('#dealForm'),l=form?._layout;if(!l)return;const {d,c,basic,fields,upload,channel,cost,actions,contact,history,previous,summary}=l;
+ if(!l.nodes){l.nodes={};for(const k of ['brand','owner','product','reason','note','planMonth','cost','contractDate','secondUse','incentive','expected'])l.nodes[k]=$('#f-'+k).closest('.field');l.extra=document.createElement('div');l.extra.className='fields';previous.append(l.extra);}
+ const move=(k,target)=>target.append(l.nodes[k]);const early=['후보','컨택','협의'].includes(s), spend=isSpendStage(s), active=['컨택','협의','계약'].includes(s);const cf=cost.lastElementChild;
+ for(const k of ['brand','owner','product','reason','note','planMonth','cost','contractDate','secondUse','incentive'])move(k,l.extra);
+ if(early){for(const k of ['brand','owner','product'])move(k,fields);if(s!=='후보'){move('planMonth',fields);move('reason',fields);}else move('reason',fields);move('note',fields);}else if(s==='보류'){move('product',fields);move('reason',fields);move('note',fields);}else{move('product',fields);if(s==='계약'){move('planMonth',fields);move('cost',cf);move('contractDate',cf);}else{move('cost',l.extra);move('contractDate',l.extra);}move('secondUse',cf);move('incentive',cf);move('note',fields);}
+ if(!d.product&&!early&&s!=='보류')move('product',fields);
+ form.append(summary);if(s==='업로드')form.append(upload,cost,basic);else form.append(basic,cost,upload);form.append(channel,contact,actions,history,previous);
+ basic.hidden=false;upload.hidden=s!=='업로드';cost.hidden=!spend;channel.hidden=s!=='후보';if(s!=='후보'){previous.append(channel);channel.hidden=false;}else form.insertBefore(channel,contact);
+ contact.hidden=!active;actions.hidden=s==='후보';summary.hidden=s==='후보';previous.open=false;
+ summary.innerHTML=`<div class="row"><b>${esc(d.product||'제품 미등록')}</b><span class="muted">${esc(repeatInfo(d))}</span></div><small class="muted">${esc(d.owner||'')} · ${esc(form.planMonth.value||effMonth(d)||'집행 월 미확정')} · 예상 ${big(d.expected)}${s==='업로드'?' · 계약금 '+won(d.cost):''}</small>`;
+ const medium=pipeContact(d).method;const label=s==='컨택'?(repeatInfo(d).startsWith('재협찬')?'재협찬 제안':'협업 제안'):s==='협의'?'조건 확인':s==='계약'?'협업 확정':s==='업로드'?'인사이트 요청':'보류 안내';
+ actions.innerHTML=`<b>${label}</b><div class="row" style="flex-wrap:wrap;margin-top:8px">${s==='협의'?'<button type="button" class="btn primary" data-act="workNego">비용 협의 · 네고</button>':''}${medium&&medium!=='둘 다'?`<button type="button" class="btn" data-act="workAuto">${label} ${esc(medium)}</button>`:`<button type="button" class="btn" data-act="workMail">${label} 메일</button><button type="button" class="btn" data-act="workDM">${label} DM</button>`}${s==='협의'?'<button type="button" class="btn" data-act="workCost">예상 CPV 검토</button>':''}</div>`;
+ if(s==='보류')l.nodes.reason.querySelector('label').textContent='보류 사유';else l.nodes.reason.querySelector('label').textContent='선정 사유';
+}
 function wfConcept(reason,product){const r=String(reason||''),p=String(product||'');const matches=[];if(/겨울|동절기/.test(r))matches.push('겨울철 의류 및 세탁 관리');if(/사용\s*팁|활용\s*팁|꿀팁/.test(r))matches.push(/섬유유연제|시그니처/.test(p+r)?'섬유유연제 활용 팁':'일상 속 제품 활용 팁');if(/브이로그|일상/.test(r))matches.push('일상 브이로그');if(/자취|1인/.test(r))matches.push('자취 생활');if(/육아|아이|아기/.test(r))matches.push('육아 일상');if(/전후|비교/.test(r))matches.push('사용 전후 비교');if(/향기|향수/.test(r))matches.push('향기 및 사용 경험');if(/커플|부부/.test(r))matches.push('커플 또는 부부 일상');if(/포켓몬|굿즈/.test(r))matches.push('제품과 굿즈 연계');if(/청소|세정/.test(r))matches.push('생활 공간 관리');return [...new Set(matches)].join(' · ');}
 const wfForms={personal:'개인 계약 시\nhttps://forms.gle/K5obZX9vY1eFEqUY9',business:'사업자 계약 시\nhttps://forms.gle/5iniwV3hPpX1f7Gv8'};
 function wfFormText(t){return '\n\n[계약 및 제품 발송 안내]\n계약 진행 및 촬영용 제품 발송을 위해 해당하는 계약 유형의 구글폼을 작성 부탁드립니다.\n\n'+(t==='개인'?wfForms.personal:t==='사업자'?wfForms.business:wfForms.personal+'\n\n'+wfForms.business)+'\n\n작성 완료 후 회신 부탁드리며, 세부 제작 가이드는 별도로 전달드리겠습니다.';}
